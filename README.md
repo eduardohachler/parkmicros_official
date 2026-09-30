@@ -24,7 +24,7 @@
   - void setScreen(int screen) - Muda para a tela passada.
 
 ## Telas
-- 1. DigitarPlaca
-- 2. InsiraMoedasOuCartao
-- 3. AdmSenha
-- 4. AdmMenu
+1. DigitarPlaca
+2. InsiraMoedasOuCartao
+3. AdmSenha
+4. AdmMenu
