@@ -20,3 +20,11 @@
 - Sistema
   - void sleepUntil(date_t date) - Coloca o processador para dormir até a data passada.
   - void setCurrentDate(date_t date) - Configura a data atual do sistema.
+  - void showMessage(const char* message)
+  - void setScreen(int screen) - Muda para a tela passada.
+
+## Telas
+- 1. DigitarPlaca
+- 2. InsiraMoedasOuCartao
+- 3. AdmSenha
+- 4. AdmMenu
