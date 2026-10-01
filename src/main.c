@@ -2,6 +2,7 @@
 #include "Date.h"
 #include "Keyboard.h"
 #include "System.h"
+#include "Display.h"
 
 int main() {
     System_Init();
@@ -66,6 +67,13 @@ int main() {
                         break;
                     case SCREEN_DIGITAR_PLACA:
                         // Lógica para desenhar a tela de digitar placa
+                        send_comand_data(0x01, 0);  // ou isso vai dentro de uma função separada? tanto faz
+                        _delay_ms(2);
+                        position_cursor(1,2);
+                        send_text("DIGITE PLACA");
+
+                        position_cursor(2, 4);
+                        send_text(plate_buffer);
                         break;
                     case SCREEN_PAGAMENTO:
                         // Lógica para desenhar a tela de pagamento
