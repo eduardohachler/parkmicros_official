@@ -6,6 +6,7 @@
 SystemState system_state = {0};
 char plate_buffer[8];
 
+/*TO-DO*/
 void System_Init() {
     // 1. Descobrir e setar a data atual.
 
@@ -62,7 +63,7 @@ void ProcessKey_DigitarPlaca(unsigned int tecla) {     // função para digitar 
         system_state.update_display = 1;
 
         if (pos_cursor == 7) {
-            por_cursor = 0;
+            pos_cursor = 0;
 
             if (strcmp(plate_buffer, "ADMPARK") == 0) {             // caso do administrador
                 system_state.current_screen = SCREEN_ADMIN_SENHA;
@@ -75,4 +76,14 @@ void ProcessKey_DigitarPlaca(unsigned int tecla) {     // função para digitar 
             system_state.update_display = 1;
         }
     }
+}
+
+void DrawScreen_DigitarPlaca() {
+    // Lógica para desenhar a tela de digitar placa
+    send_comand_data(0x01, 0);  // Limpa a tela. // ou isso vai dentro de uma função separada? tanto faz
+    _delay_ms(2);
+    position_cursor(1, 2);
+    send_text("DIGITE PLACA");
+    position_cursor(2, 4);
+    send_text(plate_buffer);
 }

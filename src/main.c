@@ -62,31 +62,12 @@ int main() {
             
             if (system_state.update_display) {
                 switch (system_state.current_screen) {
-                    case SCREEN_RELOGIO:
-                        // Lógica para desenhar a tela de relógio
-                        break;
-                    case SCREEN_DIGITAR_PLACA:
-                        // Lógica para desenhar a tela de digitar placa
-                        send_comand_data(0x01, 0);  // ou isso vai dentro de uma função separada? tanto faz
-                        _delay_ms(2);
-                        position_cursor(1,2);
-                        send_text("DIGITE PLACA");
-
-                        position_cursor(2, 4);
-                        send_text(plate_buffer);
-                        break;
-                    case SCREEN_PAGAMENTO:
-                        // Lógica para desenhar a tela de pagamento
-                        break;
-                    case SCREEN_CARTAO_SENHA:
-                        // Lógica para desenhar a tela de cartão/senha
-                        break;
-                    case SCREEN_ADMIN_SENHA:
-                        // Lógica para desenhar a tela de senha do admin
-                        break;
-                    case SCREEN_ADMIN_MENU:
-                        // Lógica para desenhar a tela de menu do admin
-                        break;
+                    case SCREEN_RELOGIO: DrawScreen_Relogio(); break;
+                    case SCREEN_DIGITAR_PLACA: DrawScreen_DigitarPlaca(); break;
+                    case SCREEN_PAGAMENTO: DrawScreen_Pagamento(); break;
+                    case SCREEN_CARTAO_SENHA: DrawScreen_CartaoSenha(); break;
+                    case SCREEN_ADMIN_SENHA: DrawScreen_AdminSenha(); break;
+                    case SCREEN_ADMIN_MENU: DrawScreen_AdminMenu(); break;
                     default:
                         // Caso padrão, se necessário
                         break;
