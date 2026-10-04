@@ -31,6 +31,7 @@ int main() {
                 switch (system_state.current_screen) {
                     case SCREEN_RELOGIO: ProcessKey_Relogio(teclas); break;
                     case SCREEN_DIGITAR_PLACA: ProcessKey_DigitarPlaca(teclas); break;
+                    case SCREEN_TEMPO: ProcessKey_SelectTime(teclas); break;
                     case SCREEN_PAGAMENTO: ProcessKey_Pagamento(teclas); break;
                     case SCREEN_CARTAO_SENHA: ProcessKey_CartaoSenha(teclas); break;
                     case SCREEN_ADMIN_SENHA: ProcessKey_AdminSenha(teclas); break;
@@ -73,6 +74,14 @@ int main() {
                         break;
                 }
                 system_state.update_display = 0; // Limpa a flag após atualizar
+            }
+        }
+
+        // vigiar a tela de erro, sem delay clássico
+        if (system_state.current_screen == SCREEN_ERRO_PLACA) {
+            if (current_time - tempo_inicio_erro >= 2000) { // 2 segundos
+                system_state.current_screen = SCREEN_DIGITAR_PLACA;
+                system_state.update_display = 1; // Atualiza a tela para digitar placa novamente
             }
         }
     }

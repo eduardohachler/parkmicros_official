@@ -1,7 +1,10 @@
+#include <avr/pgmspace.h>
+
 typedef enum {
     SCREEN_RELOGIO = 0,
     SCREEN_DIGITAR_PLACA,
     SCREEN_ERRO_PLACA,
+    SCREEN_TEMPO,
     SCREEN_PAGAMENTO,
     SCREEN_CARTAO_SENHA,
     SCREEN_ADMIN_SENHA,
@@ -14,7 +17,12 @@ typedef struct {
     uint8_t update_display : 1; // 1 bit para indicar se o display precisa ser atualizado. Quando o estado do sistema muda, essa flag é setada para 1. O display só será atualizado quando essa flag estiver em 1, e após a atualização, ela volta para 0.
 } SystemState;
 
-void System_Init();
+extern char plate_buffer[8]; // buffer para armazenar a placa digitada
+extern char flag_idosos_cpd; // flag para indicar se o estacionamento é de idosos ou cpd
+extern unsigned int valor_pagar; // valor a ser pago pelo estacionamento, em centavos!!!
+extern uint32_t tempo_inicio_erro; // variável para armazenar o tempo de início do erro de placa
 
+void System_Init();
+void ProcessKey_SelectTime(unsigned int tecla);
 
 extern SystemState system_state;
