@@ -28,6 +28,9 @@ int main() {
             if (flag_key_pressed) {
                 unsigned int teclas = MK_GetPressedKeys();
                 
+                system_state.show_message = 0; // Desativa a exibição da mensagem ao pressionar qualquer tecla
+                system_state.update_display = 1; // Atualiza a tela para voltar ao estado anterior
+                
                 switch (system_state.current_screen) {
                     case SCREEN_RELOGIO: ProcessKey_Relogio(teclas); break;
                     case SCREEN_DIGITAR_PLACA: ProcessKey_DigitarPlaca(teclas); break;
@@ -60,8 +63,13 @@ int main() {
         // ----------------------------------------------------
         if (current_time - ultimo_tempo_display >= 100) {
             ultimo_tempo_display = current_time;
-            
-            if (system_state.update_display) {
+            if (system_state.show_message) {
+                if (system_state.message_expiration_time <= current_time) {
+                    system_state.show_message = 0; // Desativa a exibição da mensagem
+                    system_state.update_display = 1; // Atualiza a tela para voltar ao estado anterior
+                }
+            }
+            if (system_state.update_display && !system_state.show_message) {
                 switch (system_state.current_screen) {
                     case SCREEN_RELOGIO: DrawScreen_Relogio(); break;
                     case SCREEN_DIGITAR_PLACA: DrawScreen_DigitarPlaca(); break;
@@ -78,12 +86,12 @@ int main() {
         }
 
         // vigiar a tela de erro, sem delay clássico
-        if (system_state.current_screen == SCREEN_ERRO_PLACA) {
-            if (current_time - tempo_inicio_erro >= 2000) { // 2 segundos
-                system_state.current_screen = SCREEN_DIGITAR_PLACA;
-                system_state.update_display = 1; // Atualiza a tela para digitar placa novamente
-            }
-        }
+        // if (system_state.current_screen == SCREEN_ERRO_PLACA) {
+        //     if (current_time - tempo_inicio_erro >= 2000) { // 2 segundos
+        //         system_state.current_screen = SCREEN_DIGITAR_PLACA;
+        //         system_state.update_display = 1; // Atualiza a tela para digitar placa novamente
+        //     }
+        // }
     }
     return 0;
 }

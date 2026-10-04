@@ -1,7 +1,6 @@
 #include "Display.h"
 #include "Keyboard.h"
 #include "System.h"
-#include <string.h>
 
 SystemState system_state = {0};
 
