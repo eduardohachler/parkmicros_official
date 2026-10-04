@@ -1,1 +1,10 @@
 #pragma once
+#include <avr/pgmspace.h>
+
+extern const char lista_placas_especiais[5][8] PROGMEM;
+
+char its_a_letter (char c);
+
+char its_a_number (char c);
+
+char plate_validation(char plate[]);

@@ -55,3 +55,8 @@ void position_cursor(char line, char column) {
     }
     send_comand_data(adress, 0);    // instrução para o cursor ir para essa posição desejada
 }
+
+void clear_display() {
+    send_comand_data(0x01, 0);   // comando para limpar a tela
+    _delay_ms(2);                // delay recomendado no datasheet
+}
