@@ -2,6 +2,7 @@
 #include "Keyboard.h"
 #include "System.h"
 #include "Comms.h"
+#include "Date.h"
 
 // ----------------------------------------------------------
 // Callbacks de recebimento de mensagens pela porta serial.

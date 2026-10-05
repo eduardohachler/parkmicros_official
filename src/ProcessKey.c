@@ -3,6 +3,8 @@
 #include "Keyboard.h"
 #include "Misc.h"
 #include "UI.h"
+#include <string.h>
+#include "DrawScreen.h"
 
 void ProcessKey_DigitarPlaca(unsigned int tecla, SystemState* state) {     // função para digitar a placa e avaliar se ela é verídica
     InputResult res = ProcessGenericInput(tecla, (char*)state->text_buffer, 7);
@@ -63,4 +65,26 @@ void ProcessKey_SelectTime (unsigned int tecla, SystemState* state) { // precisa
         }
     system_state.current_screen = SCREEN_PAGAMENTO;
     system_state.update_display = 1;
+}
+
+void ProcessKey_AdminSenha (unsigned int tecla, SystemState* state) {
+    InputResult res = ProcessGenericInput(tecla, (char*)state->text_buffer, 5); 
+
+    if (res == INPUT_CANCELLED) {
+        // se o usuário pressionar B, volta para a tela anterior
+        system_state.current_screen = SCREEN_DIGITAR_PLACA;
+        state->text_buffer[0] = '\0';       // Limpar o buffer de texto
+    } else if (res == INPUT_CONFIRMED) {
+        // caso ele aperte A, verificamos se a senha está correta
+        if (strcmp((char*)state->text_buffer, "12345") == 0) { // senha correta
+            system_state.current_screen = SCREEN_ADMIN_MENU;
+            state->text_buffer[0] = '\0';       // Limpar o buffer de texto
+        } else {
+            // senha incorreta, limpa a tela e aparece a mensagem de incorreta
+            DrawMessage("SENHA INCORRETA", 2000, state);
+            state->text_buffer[0] = '\0';       // Limpar o buffer de texto
+        }
+    }
+
+    system_state.update_display = 1; // Atualiza a tela para mostrar a mensagem de erro ou a tela do menu
 }

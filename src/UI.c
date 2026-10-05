@@ -1,30 +1,74 @@
 #include "UI.h"
+#include "Misc.h"
+#include "Date.h"
+#include "Display.h"
+#include <avr/pgmspace.h>
+#include <stdbool.h>
+
+const char t9_map[10][6] = {
+    "0",       // 0
+    "1",       // 1
+    "2ABC",    // 2
+    "3DEF",    // 3
+    "4GHI",    // 4
+    "5JKL",    // 5
+    "6MNO",    // 6
+    "7PQRS",   // 7
+    "8TUV",    // 8
+    "9WXYZ"    // 9
+};
 
 InputResult ProcessGenericInput(unsigned int tecla, char* buffer, uint8_t max_len) {
-    char char_pressed = MapKeyToChar(tecla);
+    static unsigned int last_key = 0;
+    static uint8_t toques = 0;
+    static uint32_t last_key_time = 0;
     
+    char char_pressed = MapKeyToChar(tecla);
+
     if (char_pressed == '\0') return INPUT_WAITING;
 
-    uint8_t len = strlen(buffer);
-
     // Comandos de navegação
-    if (char_pressed == 'A') return INPUT_CONFIRMED;
-    if (char_pressed == 'B') return INPUT_CANCELLED;
-    
+    if (char_pressed == '#') {
+        last_key = 0;
+        return INPUT_CONFIRMED;
+    }
+
+    uint8_t len = strlen(buffer);
     // Comando de apagar
-    if (char_pressed == 'C') {
+    if (char_pressed == '*') {
+        last_key = 0;
         if (len > 0) {
             buffer[len - 1] = '\0';
+        } else {
+            return INPUT_CANCELLED;
         }
         return INPUT_WAITING;
     }
 
-    // Digitação normal
-    if (char_pressed != 'D' && char_pressed != '*' && char_pressed != '#') {
-        if (len < max_len) {
-            buffer[len] = char_pressed;
-            buffer[len + 1] = '\0';
+    // mini máquina de estados para teclado
+    if (char_pressed >= '0' && char_pressed <= '9') {
+        uint32_t current_time = get_millis();
+        uint8_t indice = char_pressed - '0';
+
+        // caso aperte a mesma tecla rapidamente
+        if (tecla == last_key && (current_time - last_key_time) < 900) {
+            toques++;
+            // caso algum imbecil aperte mais de 4 vezes
+            uint8_t limite_char = strlen(t9_map[indice]);
+            toques = toques % limite_char;
+            if (len > 0) {
+                buffer[len - 1] = t9_map[indice][toques];
+            }
+        // demorou para apertar a mesma tecla, ou apertou uma tecla diferente
+        } else {
+            if (len < max_len) {
+                buffer[len] = t9_map[indice][0];
+                buffer[len + 1] = '\0';
+                toques = 0;
+            }
         }
+        last_key = tecla;
+        last_key_time = current_time;
     }
     
     return INPUT_WAITING;
@@ -34,17 +78,17 @@ void DrawGenericInput(const char* titulo, const char* buffer, bool is_password) 
     clear_display();
     
     // Desenha o título na primeira linha
-    position_cursor(1, 0); 
-    send_text((char*)titulo); // O cast evita warnings dependendo do compilador
+    display_set_cursor_position(1, 0); 
+    display_send_text((char*)titulo); // O cast evita warnings dependendo do compilador
     
     // Desenha o texto (ou asteriscos) na segunda linha
-    position_cursor(2, 0);
+    display_set_cursor_position(2, 0);
     
     if (is_password) {
         for (uint8_t i = 0; i < strlen(buffer); i++) {
-            send_text("*");
+            display_send_text("*");
         }
     } else {
-        send_text((char*)buffer);
+        display_send_text((char*)buffer);
     }
 }

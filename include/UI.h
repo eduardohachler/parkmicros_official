@@ -11,3 +11,4 @@ typedef enum {
 InputResult ProcessGenericInput(unsigned int tecla, char* buffer, uint8_t max_len);
 
 void DrawGenericInput(const char* titulo, const char* buffer, bool is_password);
+

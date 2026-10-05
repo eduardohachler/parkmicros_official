@@ -2,6 +2,7 @@
 
 #include <avr/io.h>
 #include <util/delay.h>
+#include <string.h>
 
 // definição dos pinos que serão usados pelo LCD
 #define PORT_LCD PORTC
@@ -15,3 +16,4 @@ void display_send_comand_data(char byte, char rs);
 void display_send_text(char* texto);
 void Display_Init(void);
 void display_set_cursor_position(char linha, char coluna);
+void clear_display(void);
