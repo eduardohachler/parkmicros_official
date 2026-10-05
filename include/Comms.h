@@ -1,40 +1,110 @@
 #pragma once
 
-// --- MENSAGENS ENVIADAS PELO PARKMICROS ---
-// Primeiro byte: 'P' (Parkmicros)
+#include <avr/pgmspace.h>
+#include <stddef.h>
 
-// Segundo byte: Tipo da mensagem
-    // E -> Estacionamento registrado.
-    //  Ex.: "PEABC12340" (Mensagem do parkmicros 'P', estacionamento registrado 'E', placa 'ABC1234', modalidade '0')
+// ========================================================================
+// DEFINIÇÃO DOS CALLBACKS (EVENTOS DE RECEPÇÃO)
+// ========================================================================
 
-    // P -> Requisição de pagamento por cartão.
-    //  Ex.: "PP12345612345250" (Mensagem do parkmicros 'P', requisição de pagamento 'P', número do cartão '123456', senha '12345', valor '250' (em centavos))
+/**
+ * @brief Callback acionado ao receber o resultado de uma requisição de pagamento.
+ * @param status 'S' (Sucesso), 'F' (Falha/Senha Incorreta) ou 'I' (Saldo Insuficiente).
+ */
+typedef void (*OnPaymentResult_cb)(char status);
 
-    // I -> Imprimir comprovante.
-    //  Ex.: "PI" + {2 bytes: número de bytes até o fim da mensagem} + {n bytes: texto do comprovante} (Mensagem do parkmicros 'P', impressão de comprovante 'I', tamanho do texto do comprovante, texto do comprovante)
+/**
+ * @brief Callback acionado quando a sincronização de data/hora é concluída.
+ * @param dia Dia do mês (1-31).
+ * @param mes Mês (1-12).
+ * @param ano Ano completo com 4 dígitos (ex: 2026).
+ * @param hora Hora (0-23).
+ * @param min Minuto (0-59).
+ */
+typedef void (*OnTimeReceived_cb)(uint8_t dia, uint8_t mes, uint16_t ano, uint8_t hora, uint8_t min);
 
-    // H -> Resposta de confirmação de recebimento de horário.
-    //  Ex.: "PH" (Mensagem do parkmicros 'P', resposta de confirmação de recebimento de horário 'H')
+/**
+ * @brief Callback acionado sequencialmente para cada placa recebida na consulta de via.
+ * @param via_id Código numérico mapeado da via (1=OSVALDO, 2=SARMENT, 3=JPESSOA).
+ * @param placa String terminada em '\0' contendo os 7 caracteres da placa.
+ */
+typedef void (*OnViaStatus_cb)(uint8_t via_id, const char* placa);
 
-    // V -> Resposta de confirmação de recebimento de situação da via.
-    //  Ex.: "PV" (Mensagem do parkmicros 'P', resposta de confirmação de recebimento de situação da via 'V')
+/**
+ * @brief Callback acionado ao receber confirmações simples (Acknowledge) do servidor.
+ * @param status 'E' (Confirmação de estacionamento) ou 'I' (Confirmação de impressão).
+ */
+typedef void (*OnSimpleAck_cb)(char status);
 
-    
-// --- MENSAGENS RECEBIDAS PELO PARKMICROS ---
-// Primeiro byte: 'S' (Servidor)
 
-// Segundo byte: Tipo da mensagem
-    // H -> Informação de data e horário informado pelo servidor.
-    //  Ex.: "SH" + {1 byte dia} + {1 byte mês} + {2 bytes ano} + {1 byte hora} + {1 byte minuto}
+// ========================================================================
+// FUNÇÕES DO MÓDULO DE COMUNICAÇÃO
+// ========================================================================
 
-    // V -> Informação de situação da via.
-    //  Ex.: "SV" + {1 byte: número de bytes até o fim da mensagem} + {7 bytes: nome da via} + {n-7 bytes: lista de placas}
+/**
+ * @brief Inicializa o módulo e registra as funções que vão reagir às mensagens do servidor.
+ * @param pay_cb Função de tratamento para resultados de pagamento por cartão.
+ * @param time_cb Função de tratamento para atualização de horário do sistema.
+ * @param via_cb Função de tratamento para processar as placas ativas de uma via.
+ * @param ack_cb Função de tratamento para retornos simples (estacionamento/impressão).
+ */
+void Comms_Init(OnPaymentResult_cb pay_cb, 
+                OnTimeReceived_cb time_cb, 
+                OnViaStatus_cb via_cb,
+                OnSimpleAck_cb ack_cb);
 
-    // E -> Resposta de confirmação de recebimento de estacionamento registrado.
-    //  Ex.: "SE" (Mensagem do servidor 'S', resposta de confirmação de recebimento de estacionamento registrado 'E')
+/**
+ * @brief Previne o travamento da máquina de estados (Framing Error).
+ * Deve ser chamada constantemente no loop principal (main). Se o tempo desde o 
+ * último caractere lido exceder 50ms, a leitura incompleta/corrompida é descartada.
+ */
+void Comms_CheckTimeout();
 
-    // P -> Resposta de confirmação de recebimento de requisição de pagamento por cartão.
-    //  Ex.: "SPS", "SPF" ou "SPI" (Mensagem do servidor 'S', resposta de confirmação de recebimento de requisição de pagamento por cartão 'P', status da requisição 'S' (sucesso), 'F' (falha, número do cartão ou senha incorretos) ou 'I' (falha, saldo insuficiente))
+/**
+ * @brief Alimenta a máquina de estados do protocolo com um novo caractere recebido.
+ * Deve ser chamada na main() para cada byte retirado do buffer da comunicação serial.
+ * @param received Caractere extraído do buffer RX da Serial.
+ */
+void Comms_ReadReceivedChar(char received);
 
-    // I -> Resposta de confirmação de recebimento de impressão de comprovante.
-    //  Ex.: "SI" (Mensagem do servidor 'S', resposta de confirmação de recebimento de impressão de comprovante 'I')
+// ========================================================================
+// FUNÇÕES DE TRANSMISSÃO (ENVIO PARA O SERVIDOR)
+// ========================================================================
+
+/**
+ * @brief Notifica o servidor sobre um novo estacionamento registrado.
+ * Monta e envia o pacote "PE" seguido da placa e da modalidade.
+ * 
+ * @param placa String contendo a placa do veículo (ex: "ABC1234").
+ * @param modalidade Código numérico da modalidade (0 a 4). A função converte 
+ *                   automaticamente para o respectivo caractere ASCII.
+ */
+void Comms_SendEstacionamentoRegistrado(const char* placa, uint8_t modalidade);
+
+/**
+ * @brief Envia uma requisição de autorização de pagamento por cartão ao servidor.
+ * Monta e envia o pacote "PP" seguido dos dados do cartão e do valor da cobrança.
+ * 
+ * @param numero_cartao String contendo o número do cartão digitado (ex: "123456").
+ * @param senha_cartao  String contendo a senha do cartão (ex: "12345").
+ * @param valor         String contendo o valor da transação em centavos (ex: "250" para R$ 2,50).
+ */
+void Comms_SendReqPagCartao(const char* numero_cartao, const char* senha_cartao, const char* valor);
+
+/**
+ * @brief Envia o texto de um comprovante para ser impresso ou registrado no servidor.
+ * Calcula automaticamente o tamanho da string, divide em 2 bytes (Big-Endian) 
+ * e monta o pacote "PI".
+ * 
+ * @param mensagem String contendo o texto completo do comprovante a ser impresso.
+ */
+void Comms_SendImprComprovante(const char* mensagem);
+
+/**
+ * @brief Envia uma confirmação simples (Acknowledge) de recebimento para o servidor.
+ * Usado para confirmar pacotes que não possuem carga útil de resposta.
+ * 
+ * @param ack Caractere do tipo de confirmação. Exemplos: 'H' (Confirmação de 
+ *            recebimento de Horário) ou 'V' (Confirmação de situação da Via).
+ */
+void Comms_SendSimpleAck(char ack);

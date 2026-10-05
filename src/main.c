@@ -93,6 +93,17 @@ int main() {
             ultimo_tempo_verificar_irregularidade = current_time;
             system_state.alarm_active = System_VerifyIrregularities(); // Ativa o alarme se houver irregularidades
         }
+
+        // ----------------------------------------------------
+        // TAREFA 5: Processar a Serial
+        // ----------------------------------------------------
+        while (Serial_Available()) {
+            char c = Serial_ReadChar();
+            Comms_ReadReceivedChar(c); 
+        }
+        
+        // Se a serial ficou vazia por muito tempo no meio de uma mensagem, reseta
+        Comms_CheckTimeout();
     }
     return 0;
 }

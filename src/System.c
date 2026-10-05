@@ -1,6 +1,35 @@
 #include "Display.h"
 #include "Keyboard.h"
 #include "System.h"
+#include "Comms.h"
+
+// ----------------------------------------------------------
+// Callbacks de recebimento de mensagens pela porta serial.
+// ----------------------------------------------------------
+void onPaymentResult(char status) {
+    if (status == 'S') {
+        DrawMessage("PAGAMENTO ACEITO", 2000, &system_state);
+        // Atualizar a vaga no sistema. TO-DO
+    } else if (status == 'I') {
+        DrawMessage("SALDO INSUFICIENTE", 2000, &system_state);
+    } else {
+        DrawMessage("SENHA INVALIDA", 2000, &system_state);
+    }
+}
+
+void onTimeReceived(uint8_t dia, uint8_t mes, uint16_t ano, uint8_t hora, uint8_t min) {
+
+}
+
+void onViaStatus(uint8_t via_id, const char* placa) {
+
+}
+
+void onSimpleAck() {
+
+}
+
+// ----------------------------------------------------------
 
 #define MAX_TICKETS 50
 
@@ -21,8 +50,8 @@ void System_Init() {
     // 4. Inicializar o teclado.
     Keyboard_Init();
 
-    // 5. Inicializar porta serial.
-
+    // 5. Inicializar módulo de comunicação (inicia módulo serial junto).
+    Comms_Init(onPaymentResult, onTimeReceived, onViaStatus, onSimpleAck);
 
     // 6. Inicializar o estado do sistema.
     system_state.current_screen = SCREEN_RELOGIO;
