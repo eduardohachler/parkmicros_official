@@ -1,7 +1,7 @@
 # parkmicros
-
-- Display (Dado)
-- Teclado (Lugu)
+## Módulos 
+- Display: controle bare-metal do display
+- Teclado: controle bare-metal do teclado
   - getLastKeyPressed() - Retorna última tecla pressionada.
 - Relógio/data
   - Usa timer2 com cristal externo
