@@ -4,10 +4,10 @@
 #include <util/delay.h>
 
 // definição dos pinos que serão usados pelo LCD
-#define PORTA_LCD PORTD
-#define DDR_LCD DDRD
-#define RS_LCD PORTD3
-#define EN_LCD PORTD2
+#define PORT_LCD PORTC
+#define DDR_LCD DDRC
+#define RS_LCD PORTC4
+#define EN_LCD PORTC5
 // NAO USAR OS PINOS 0 E 1 - SERVEM PARA COMUNICAÇÃO SERIAL
 
 // protótipos das funções básicas de todo LCD
