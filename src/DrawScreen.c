@@ -1,13 +1,15 @@
 #include "DrawScreen.h"
 #include "System.h"
+#include <stdbool.h>
 
 void DrawScreen_DigitarPlaca(SystemState* state) {
     // Lógica para desenhar a tela de digitar placa
-    clear_display();
-    position_cursor(1, 2);
-    send_text("DIGITE PLACA");
-    position_cursor(2, 4);
-    send_text(state->text_buffer); // Exibe o texto armazenado no buffer do estado do sistema
+    DrawGenericInput("DIGITE PLACA", (char*)state->text_buffer, false);
+}
+
+void DrawScreen_AdminSenha(SystemState* state) {
+    // true = transforma tudo em *
+    DrawGenericInput("SENHA ADMIN", (char*)state->text_buffer, true);
 }
 
 void DrawScreen_Tempo(SystemState* state) {

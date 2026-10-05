@@ -1,4 +1,5 @@
 #include "Misc.h"
+#include "Keyboard.h"
 
 const char lista_placas_especiais[5][8] PROGMEM = { // const para não salvar na ram
 	"IOS0098",
@@ -29,4 +30,25 @@ char plate_validation(char plate[]) {
             }
         }
     return 0;   // representa uma placa inválida
+}
+
+char MapKeyToChar(unsigned int tecla) {
+    if (IS_KEY_SET(tecla, MK_K0)) return '0';
+    if (IS_KEY_SET(tecla, MK_K1)) return '1';
+    if (IS_KEY_SET(tecla, MK_K2)) return '2';
+    if (IS_KEY_SET(tecla, MK_K3)) return '3';
+    if (IS_KEY_SET(tecla, MK_K4)) return '4';
+    if (IS_KEY_SET(tecla, MK_K5)) return '5';
+    if (IS_KEY_SET(tecla, MK_K6)) return '6';
+    if (IS_KEY_SET(tecla, MK_K7)) return '7';
+    if (IS_KEY_SET(tecla, MK_K8)) return '8';
+    if (IS_KEY_SET(tecla, MK_K9)) return '9';
+    if (IS_KEY_SET(tecla, MK_KA)) return 'A';
+    if (IS_KEY_SET(tecla, MK_KB)) return 'B';
+    if (IS_KEY_SET(tecla, MK_KC)) return 'C';
+    if (IS_KEY_SET(tecla, MK_KD)) return 'D';
+    if (IS_KEY_SET(tecla, MK_KASTERISK)) return '*'; 
+    if (IS_KEY_SET(tecla, MK_KSHARP)) return '#';
+    
+    return '\0'; // Nenhuma tecla válida detetada
 }

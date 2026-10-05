@@ -71,12 +71,12 @@ int main() {
             }
             if (system_state.update_display && !system_state.show_message) {
                 switch (system_state.current_screen) {
-                    case SCREEN_RELOGIO: DrawScreen_Relogio(); break;
-                    case SCREEN_DIGITAR_PLACA: DrawScreen_DigitarPlaca(); break;
-                    case SCREEN_PAGAMENTO: DrawScreen_Pagamento(); break;
-                    case SCREEN_CARTAO_SENHA: DrawScreen_CartaoSenha(); break;
-                    case SCREEN_ADMIN_SENHA: DrawScreen_AdminSenha(); break;
-                    case SCREEN_ADMIN_MENU: DrawScreen_AdminMenu(); break;
+                    case SCREEN_RELOGIO: DrawScreen_Relogio(&system_state); break;
+                    case SCREEN_DIGITAR_PLACA: DrawScreen_DigitarPlaca(&system_state); break;
+                    case SCREEN_PAGAMENTO: DrawScreen_Pagamento(&system_state); break;
+                    case SCREEN_CARTAO_SENHA: DrawScreen_CartaoSenha(&system_state); break;
+                    case SCREEN_ADMIN_SENHA: DrawScreen_AdminSenha(&system_state); break;
+                    case SCREEN_ADMIN_MENU: DrawScreen_AdminMenu(&system_state); break;
                     default:
                         // Caso padrão, se necessário
                         break;
@@ -84,14 +84,6 @@ int main() {
                 system_state.update_display = 0; // Limpa a flag após atualizar
             }
         }
-
-        // vigiar a tela de erro, sem delay clássico
-        // if (system_state.current_screen == SCREEN_ERRO_PLACA) {
-        //     if (current_time - tempo_inicio_erro >= 2000) { // 2 segundos
-        //         system_state.current_screen = SCREEN_DIGITAR_PLACA;
-        //         system_state.update_display = 1; // Atualiza a tela para digitar placa novamente
-        //     }
-        // }
     }
     return 0;
 }

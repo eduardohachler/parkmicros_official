@@ -1,4 +1,4 @@
-#include <display.h>
+#include "Display.h"
 
 void pulse_lcd() {
 
@@ -26,7 +26,7 @@ void send_comand_data(char byte, char rs) {
     _delay_us(40);                   // no datasheet, o delay recomendado é de 37 a 40 microsegundos, 40 é um valor seguro
 }
 
-void inicialize(void) {
+void Display_Init(void) {
     _delay_ms(50); // para a energia da placa estabilizar, o tempo recomendado é esse
     send_comand_data(0x33, 0);   // rest no chip LCD
     send_comand_data(0x32, 0);   // será utilizado o modo 4 bits
