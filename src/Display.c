@@ -2,25 +2,26 @@
 
 void pulse_lcd() {
 
-    PORTA_LCD |= (1 << EN_LCD);     // subida do pino EN
+    PORT_LCD |= (1 << EN_LCD);     // subida do pino EN
     _delay_us(2); // pulso de clock dura um nínimo de 450ns
-    PORTA_LCD &= ~(1 << EN_LCD);    // descida do pino EN, zera apenas o pino EN
+    PORT_LCD &= ~(1 << EN_LCD);    // descida do pino EN, zera apenas o pino EN
     _delay_us(2);
 }
 
 // mesma ideia do laboratório, deverá ser repatirdo os 8 bits em parte alta e parte baixa, enviá-los um por vez
 void display_send_comand_data(char byte, char rs) {
 
-    PORTA_LCD &= ~(1 << RS_LCD);     // limpa o valor anterior de rs, forçando-o para 0
-    PORTA_LCD |= (rs << RS_LCD);     // vai deixar 0 ou 1 em rs dependendo do valor recebido
+    PORT_LCD &= ~(1 << RS_LCD);     // limpa o valor anterior de rs, forçando-o para 0
+    PORT_LCD |= (rs << RS_LCD);     // vai deixar 0 ou 1 em rs dependendo do valor recebido
 
-    PORTA_LCD &= 0x0F;              // zera a parte alta parra receber o novo byte
-    PORTA_LCD |= (byte & 0xF0);     // introduz apenas a nova parte alta do byte
+    // importante, estamos enviando a parte baixa dessa vez, não a parte alta
+    PORT_LCD &= 0xF0;              // zera a parte baixa parra receber o novo byte
+    PORT_LCD |= ((byte >> 4) & 0x0F);     // muda a parte alta do byte para a parte baixa, e introduz nos pinos
     pulse_lcd();
 
-    PORTA_LCD &= 0x0F;             // novamente limpa 
+    PORT_LCD &= 0xF0;             // novamente limpa a parte alta
     // agora a parte baixa será movida para a parte alta, e introduzida nos pinos
-    PORTA_LCD |= ((byte << 4) & 0xF0);
+    PORT_LCD |= (byte  & 0x0F);
     pulse_lcd();
 
     _delay_us(40);                   // no datasheet, o delay recomendado é de 37 a 40 microsegundos, 40 é um valor seguro
@@ -65,7 +66,7 @@ void Display_Init(void) {
 void display_send_text(char* texto) {
 
     while(*texto != '\0') {
-        send_comand_data(*texto, 1);  // 1 em rs para dizer que é um dado
+        display_send_comand_data(*texto, 1);  // 1 em rs para dizer que é um dado
         texto++;
 
     }

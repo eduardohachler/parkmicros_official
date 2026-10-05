@@ -1,4 +1,6 @@
+#pragma once
 #include <avr/pgmspace.h>
+#include <stdbool.h>
 
 typedef enum {
     VIA_DESCONHECIDA = 0, // 00 (Padrão ao registrar no parquímetro)

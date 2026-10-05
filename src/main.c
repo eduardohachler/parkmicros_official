@@ -1,4 +1,5 @@
 #include <avr/io.h>
+#include <avr/interrupt.h>
 #include "Date.h"
 #include "Keyboard.h"
 #include "System.h"
@@ -13,6 +14,10 @@ int main() {
     uint32_t ultimo_tempo_onda = 0;
     uint32_t ultimo_tempo_display = 0;
     uint32_t ultimo_tempo_verificar_irregularidade = 0;
+
+    // para testar puramente a exibição das mensagens
+    system_state.current_screen = SCREEN_DIGITAR_PLACA;
+    system_state.update_display = 1;
 
     while (1) {
         uint32_t current_time = get_millis();
@@ -33,13 +38,13 @@ int main() {
                 system_state.update_display = 1; // Atualiza a tela para voltar ao estado anterior
                 
                 switch (system_state.current_screen) {
-                    case SCREEN_RELOGIO: ProcessKey_Relogio(teclas); break;
-                    case SCREEN_DIGITAR_PLACA: ProcessKey_DigitarPlaca(teclas); break;
-                    case SCREEN_TEMPO: ProcessKey_SelectTime(teclas); break;
-                    case SCREEN_PAGAMENTO: ProcessKey_Pagamento(teclas); break;
-                    case SCREEN_CARTAO_SENHA: ProcessKey_CartaoSenha(teclas); break;
-                    case SCREEN_ADMIN_SENHA: ProcessKey_AdminSenha(teclas); break;
-                    case SCREEN_ADMIN_MENU: ProcessKey_AdminMenu(teclas); break;
+                    // case SCREEN_RELOGIO: ProcessKey_Relogio(teclas); break;
+                    case SCREEN_DIGITAR_PLACA: ProcessKey_DigitarPlaca(teclas, &system_state); break;
+                    case SCREEN_TEMPO: ProcessKey_SelectTime(teclas, &system_state); break;
+                    // case SCREEN_PAGAMENTO: ProcessKey_Pagamento(teclas); break;
+                    // case SCREEN_CARTAO_SENHA: ProcessKey_CartaoSenha(teclas); break;
+                    case SCREEN_ADMIN_SENHA: ProcessKey_AdminSenha(teclas, &system_state); break;
+                    // case SCREEN_ADMIN_MENU: ProcessKey_AdminMenu(teclas); break;
                 }
 
                 flag_key_pressed = 0; // Limpa a flag
@@ -72,12 +77,13 @@ int main() {
             }
             if (system_state.update_display && !system_state.show_message) {
                 switch (system_state.current_screen) {
-                    case SCREEN_RELOGIO: DrawScreen_Relogio(&system_state); break;
+                    // case SCREEN_RELOGIO: DrawScreen_Relogio(&system_state); break;
                     case SCREEN_DIGITAR_PLACA: DrawScreen_DigitarPlaca(&system_state); break;
-                    case SCREEN_PAGAMENTO: DrawScreen_Pagamento(&system_state); break;
-                    case SCREEN_CARTAO_SENHA: DrawScreen_CartaoSenha(&system_state); break;
+                    case SCREEN_TEMPO: ProcessKey_SelectTime(&system_state); break;
+                    // case SCREEN_PAGAMENTO: DrawScreen_Pagamento(&system_state); break;
+                    // case SCREEN_CARTAO_SENHA: DrawScreen_CartaoSenha(&system_state); break;
                     case SCREEN_ADMIN_SENHA: DrawScreen_AdminSenha(&system_state); break;
-                    case SCREEN_ADMIN_MENU: DrawScreen_AdminMenu(&system_state); break;
+                    // case SCREEN_ADMIN_MENU: DrawScreen_AdminMenu(&system_state); break;
                     default:
                         // Caso padrão, se necessário
                         break;
