@@ -1,6 +1,4 @@
 #include "UI.h"
-#include <avr/pgmspace.h>
-#include <stdbool.h>
 
 InputResult ProcessGenericInput(unsigned int tecla, char* buffer, uint8_t max_len) {
     char char_pressed = MapKeyToChar(tecla);
