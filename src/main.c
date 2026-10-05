@@ -12,6 +12,7 @@ int main() {
     uint32_t ultimo_tempo_teclado = 0;
     uint32_t ultimo_tempo_onda = 0;
     uint32_t ultimo_tempo_display = 0;
+    uint32_t ultimo_tempo_verificar_irregularidade = 0;
 
     while (1) {
         uint32_t current_time = get_millis();
@@ -83,6 +84,14 @@ int main() {
                 }
                 system_state.update_display = 0; // Limpa a flag após atualizar
             }
+        }
+
+        // ----------------------------------------------------
+        // TAREFA 4: Verificar irregularidades (a cada 1s)
+        // ----------------------------------------------------
+        if (current_time - ultimo_tempo_verificar_irregularidade >= 1000) {
+            ultimo_tempo_verificar_irregularidade = current_time;
+            system_state.alarm_active = System_VerifyIrregularities(); // Ativa o alarme se houver irregularidades
         }
     }
     return 0;

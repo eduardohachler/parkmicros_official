@@ -2,12 +2,11 @@
 #include "Keyboard.h"
 #include "System.h"
 
+#define MAX_TICKETS 50
+
 SystemState system_state = {0};
 
-// char time_chosen;   // 1 = 30 min, 2 = 60 min, 3 = 90 min, 4 = 120 min
-// unsigned int valor_pagar;     // guardar em int para não usar float, mais leve para o microcontrolador
-
-// uint32_t tempo_inicio_erro = 0;
+ParkingTicket vagas[MAX_TICKETS] = {0}; // Inicializa todas as vagas como vazias. 50 * 17 bytes = 850 bytes.
 
 /*TO-DO*/
 void System_Init() {
@@ -30,3 +29,82 @@ void System_Init() {
 
 }
 
+bool System_AddTicket(ParkingTicket ticket) {
+    for (int i = 0; i < MAX_TICKETS; i++) {
+        if (vagas[i].plate[0] == '\0') { // Verifica se a vaga está vazia
+            vagas[i] = ticket; // Adiciona o ticket na primeira vaga vazia
+            return true; // Ticket adicionado com sucesso
+        }
+    }
+    return false; // Não há vagas disponíveis
+}
+
+void System_RemoveTicket(const char* plate) {
+    for (uint8_t i = 0; i < MAX_TICKETS; i++) {
+        if (strcmp(vagas[i].plate, plate) == 0) { // Verifica se a placa corresponde
+            vagas[i].plate[0] = '\0'; // Marca a vaga como vazia
+            return; // Ticket removido com sucesso
+        }
+    }
+}
+
+bool System_VerifyIrregularities() {
+    uint32_t current_time = get_millis();
+    bool any_irregular = 0;
+
+    for (uint8_t i = 0; i < MAX_TICKETS; i++) {
+        // Pula vagas vazias.
+        if (vagas[i].plate[0] == '\0') continue;
+
+        if (current_time >= (vagas[i].expiration_time + 180000)) { // Tempo de expiração + 3 minutos
+            vagas[i].irregular = 1;
+            any_irregular = 1;
+        }
+        else {
+            vagas[i].irregular = 0;
+        }
+    }
+
+    return any_irregular;
+}
+
+void System_UpgradeTicket(const char* plate, uint8_t new_modality) {
+    for (uint8_t i = 0; i < MAX_TICKETS; i++) {
+        if (strcmp(vagas[i].plate, plate) == 0) { // Verifica se a placa corresponde
+            vagas[i].modalidade = new_modality; // Atualiza a modalidade
+
+            // Matemática para atualizar o tempo de expiração com base na nova modalidade
+            uint32_t duration_ms = 0;
+
+            // Define o tempo total em milissegundos baseado na modalidade do protocolo[cite: 38]
+            switch (new_modality) {
+                case 0: // 30 min (Comum ou Isenção PCD)
+                    duration_ms = 30UL * 60UL * 1000UL; 
+                    break;
+                case 1: // 1 hora
+                    duration_ms = 60UL * 60UL * 1000UL; 
+                    break;
+                case 2: // 1h30 (Normal)
+                    duration_ms = 90UL * 60UL * 1000UL; 
+                    break;
+                case 3: // 2 horas (Limite máximo normal)
+                    duration_ms = 120UL * 60UL * 1000UL; 
+                    break;
+                case 4: // Ilimitado (Exclusivo PCD/Idoso)
+                    if (vagas[i].is_pcd_idoso) {
+                        duration_ms = 0xFFFFFFFF; // Valor máximo possível em 32 bits
+                    }
+                    break;
+            }
+
+            // Aplica a matemática do recálculo
+            if (duration_ms == 0xFFFFFFFF) {
+                vagas[i].expiration_time = 0xFFFFFFFF; // Nunca expira
+            } else {
+                // O novo limite é o momento em que estacionou + o novo tempo total comprado
+                vagas[i].expiration_time = vagas[i].start_time + duration_ms;
+            }
+            return; // Ticket atualizado com sucesso
+        }
+    }
+}

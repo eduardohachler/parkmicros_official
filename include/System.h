@@ -1,6 +1,13 @@
 #include <avr/pgmspace.h>
 
 typedef enum {
+    VIA_DESCONHECIDA = 0, // 00 (Padrão ao registrar no parquímetro)
+    VIA_OSVALDO = 1,      // 01
+    VIA_SARMENT = 2,      // 10
+    VIA_JPESSOA = 3       // 11
+} ViaName;
+
+typedef enum {
     SCREEN_RELOGIO = 0,
     SCREEN_DIGITAR_PLACA,
     SCREEN_ERRO_PLACA,
@@ -27,14 +34,54 @@ typedef struct {
     uint32_t start_time; // tempo de início do estacionamento, em milissegundos desde o boot do sistema
     uint32_t expiration_time; // tempo de expiração do estacionamento, em milissegundos
     uint8_t is_pcd_idoso : 1; // flag para indicar se o estacionamento é de idosos ou PCD
-} ParkingSpot;
+    uint8_t modalidade : 3; // modalidade de estacionamento, 0 = 30 minutos, 1 = 1 hora, 2 = 1 hora e 30 minutos, 3 = 2 horas, 4 = ilimitado
+    uint8_t via : 2; // via de estacionamento, 0 = desconhecida, 1 = Osvaldo, 2 = Sarmento, 3 = João Pessoa
+    uint8_t irregular : 1; // flag para indicar se o estacionamento é irregular, ou seja, se o tempo de estacionamento expirou e o pagamento não foi realizado
+} ParkingTicket;
 
-// extern char plate_buffer[8]; // buffer para armazenar a placa digitada
-// extern char flag_idosos_cpd; // flag para indicar se o estacionamento é de idosos ou cpd
-// extern unsigned int valor_pagar; // valor a ser pago pelo estacionamento, em centavos!!!
-// extern uint32_t tempo_inicio_erro; // variável para armazenar o tempo de início do erro de placa
 
+// ========================================================================
+// GERENCIAMENTO DO SISTEMA E VAGAS
+// ========================================================================
+
+/**
+ * @brief Inicializa o hardware (Display, Teclado, Timer) e o estado inicial do sistema.
+ */
 void System_Init();
 
+/**
+ * @brief Adiciona um novo veículo ao pool de memória.
+ * @param ticket Estrutura preenchida com os dados do estacionamento.
+ * @return true se salvo com sucesso, false se o limite de vagas foi atingido.
+ */
+bool System_AddTicket(ParkingTicket ticket);
 
+/**
+ * @brief Libera uma vaga no pool de memória inserindo '\0' no início da placa.
+ * @param plate String contendo a placa do veículo a ser removido.
+ */
+void System_RemoveTicket(const char* plate);
+
+/**
+ * @brief Varre todas as vagas ativas e verifica se o tempo expirou (incluindo 3 min de tolerância).
+ * @return true se houver pelo menos um veículo irregular (aciona o alarme), false caso contrário.
+ */
+bool System_VerifyIrregularities();
+
+/**
+ * @brief Estende o tempo de um veículo já estacionado.
+ * @param plate String contendo a placa do veículo.
+ * @param new_modality Novo código de modalidade (0 a 4) para recálculo do tempo.
+ */
+void System_UpgradeTicket(const char* plate, uint8_t new_modality);
+
+// ========================================================================
+// VARIÁVEIS GLOBAIS EXPORTADAS
+// ========================================================================
+
+/** 
+ * @brief Estado global da interface e do hardware. 
+ * Declarada como extern para que outros arquivos (.c) possam ler e alterar 
+ * a tela atual ou acionar alertas sem precisar de funções Get/Set complexas.
+ */
 extern SystemState system_state;
