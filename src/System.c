@@ -4,6 +4,10 @@
 #include "Comms.h"
 #include "Date.h"
 
+#define MAX_TICKETS 50
+
+SystemState system_state = {0};
+
 // ----------------------------------------------------------
 // Callbacks de recebimento de mensagens pela porta serial.
 // ----------------------------------------------------------
@@ -31,10 +35,6 @@ void onSimpleAck() {
 }
 
 // ----------------------------------------------------------
-
-#define MAX_TICKETS 50
-
-SystemState system_state = {0};
 
 ParkingTicket vagas[MAX_TICKETS] = {0}; // Inicializa todas as vagas como vazias. 50 * 17 bytes = 850 bytes.
 

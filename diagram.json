@@ -1,0 +1,38 @@
+{
+  "version": 1,
+  "author": "Luiz Gustavo",
+  "editor": "wokwi",
+  "parts": [
+    { "type": "wokwi-arduino-uno", "id": "uno", "top": 0, "left": 0, "attrs": {} },
+    { "type": "wokwi-lcd1602", "id": "lcd", "top": -150, "left": -200, "attrs": {} },
+    { "type": "wokwi-membrane-keypad", "id": "keypad", "top": -200, "left": 250, "attrs": {} },
+    { "type": "wokwi-led", "id": "led_alarme", "top": -120, "left": 150, "attrs": { "color": "red" } },
+    { "type": "wokwi-resistor", "id": "r1", "top": -60, "left": 150, "attrs": { "value": "220" } }
+  ],
+  "connections": [
+    [ "keypad:R1", "uno:7", "green", [] ],
+    [ "keypad:R2", "uno:6", "green", [] ],
+    [ "keypad:R3", "uno:5", "green", [] ],
+    [ "keypad:R4", "uno:4", "green", [] ],
+    [ "keypad:C1", "uno:8", "blue", [] ],
+    [ "keypad:C2", "uno:9", "blue", [] ],
+    [ "keypad:C3", "uno:10", "blue", [] ],
+    [ "keypad:C4", "uno:11", "blue", [] ],
+    
+    [ "lcd:RS", "uno:A4", "orange", [] ],
+    [ "lcd:E",  "uno:A5", "orange", [] ],
+    [ "lcd:D4", "uno:A0", "yellow", [] ],
+    [ "lcd:D5", "uno:A1", "yellow", [] ],
+    [ "lcd:D6", "uno:A2", "yellow", [] ],
+    [ "lcd:D7", "uno:A3", "yellow", [] ],
+    [ "lcd:RW", "uno:GND.2", "black", [] ],
+    [ "lcd:VSS", "uno:GND.2", "black", [] ],
+    [ "lcd:VDD", "uno:5V", "red", [] ],
+    [ "lcd:A", "uno:5V", "red", [] ],
+    [ "lcd:K", "uno:GND.3", "black", [] ],
+    
+    [ "led_alarme:A", "uno:13", "red", [] ],
+    [ "led_alarme:C", "r1:1", "black", [] ],
+    [ "r1:2", "uno:GND.1", "black", [] ]
+  ]
+}

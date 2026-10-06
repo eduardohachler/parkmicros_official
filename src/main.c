@@ -40,7 +40,7 @@ int main() {
                 switch (system_state.current_screen) {
                     // case SCREEN_RELOGIO: ProcessKey_Relogio(teclas); break;
                     case SCREEN_DIGITAR_PLACA: ProcessKey_DigitarPlaca(teclas, &system_state); break;
-                    case SCREEN_TEMPO: ProcessKey_SelectTime(teclas, &system_state); break;
+                    case SCREEN_ESCOLHER_MODALIDADE: ProcessKey_EscolherModalidade(teclas, &system_state); break;
                     // case SCREEN_PAGAMENTO: ProcessKey_Pagamento(teclas); break;
                     // case SCREEN_CARTAO_SENHA: ProcessKey_CartaoSenha(teclas); break;
                     case SCREEN_ADMIN_SENHA: ProcessKey_AdminSenha(teclas, &system_state); break;
@@ -79,7 +79,7 @@ int main() {
                 switch (system_state.current_screen) {
                     // case SCREEN_RELOGIO: DrawScreen_Relogio(&system_state); break;
                     case SCREEN_DIGITAR_PLACA: DrawScreen_DigitarPlaca(&system_state); break;
-                    case SCREEN_TEMPO: ProcessKey_SelectTime(&system_state); break;
+                    case SCREEN_ESCOLHER_MODALIDADE: DrawScreen_EscolherModalidade(&system_state); break;
                     // case SCREEN_PAGAMENTO: DrawScreen_Pagamento(&system_state); break;
                     // case SCREEN_CARTAO_SENHA: DrawScreen_CartaoSenha(&system_state); break;
                     case SCREEN_ADMIN_SENHA: DrawScreen_AdminSenha(&system_state); break;

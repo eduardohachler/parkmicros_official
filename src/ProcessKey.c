@@ -7,7 +7,7 @@
 #include "DrawScreen.h"
 
 void ProcessKey_DigitarPlaca(unsigned int tecla, SystemState* state) {     // função para digitar a placa e avaliar se ela é verídica
-    InputResult res = ProcessGenericInput(tecla, (char*)state->text_buffer, 7);
+    InputResult res = ProcessInputPlaca(tecla, (char*)state->text_buffer, 7);
     
     if (res == INPUT_CANCELLED) {
         system_state.current_screen = SCREEN_RELOGIO;
@@ -17,7 +17,7 @@ void ProcessKey_DigitarPlaca(unsigned int tecla, SystemState* state) {     // fu
         if (strlen((char*)state->text_buffer) == 7) {
             // Lógica de validação
             if (plate_validation((char*)state->text_buffer)) {
-                system_state.current_screen = SCREEN_TEMPO;
+                system_state.current_screen = SCREEN_ESCOLHER_MODALIDADE;
                 state->text_buffer[0] = '\0';
             } else {
                 DrawMessage("PLACA INVALIDA", 2000, state);
@@ -32,7 +32,7 @@ void ProcessKey_DigitarPlaca(unsigned int tecla, SystemState* state) {     // fu
     system_state.update_display = 1;
 }
 
-void ProcessKey_SelectTime (unsigned int tecla, SystemState* state) { // precisa ser unsigned int??
+void ProcessKey_EscolherModalidade (unsigned int tecla, SystemState* state) { // precisa ser unsigned int??
         if (IS_KEY_SET(tecla, MK_K1)) {     // tecla 1, para até 30 min
             if (state->is_pcd_idoso) {
                 strcpy((char*)state->valor_pagar, "0"); // estacionamento gratuito para idosos / pcd
@@ -68,7 +68,7 @@ void ProcessKey_SelectTime (unsigned int tecla, SystemState* state) { // precisa
 }
 
 void ProcessKey_AdminSenha (unsigned int tecla, SystemState* state) {
-    InputResult res = ProcessGenericInput(tecla, (char*)state->text_buffer, 5); 
+    InputResult res = ProcessInputPlaca(tecla, (char*)state->text_buffer, 5); 
 
     if (res == INPUT_CANCELLED) {
         // se o usuário pressionar B, volta para a tela anterior

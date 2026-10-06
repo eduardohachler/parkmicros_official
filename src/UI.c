@@ -18,7 +18,7 @@ const char t9_map[10][6] = {
     "9WXYZ"    // 9
 };
 
-InputResult ProcessGenericInput(unsigned int tecla, char* buffer, uint8_t max_len) {
+InputResult ProcessInputPlaca(unsigned int tecla, char* buffer, uint8_t max_len) {
     static unsigned int last_key = 0;
     static uint8_t toques = 0;
     static uint32_t last_key_time = 0;
@@ -71,6 +71,30 @@ InputResult ProcessGenericInput(unsigned int tecla, char* buffer, uint8_t max_le
         last_key_time = current_time;
     }
     
+    return INPUT_WAITING;
+}
+
+InputResult ProcessNumericInput(unsigned int tecla, char* buffer, uint8_t max_len) {
+    char char_pressed = MapKeyToChar(tecla);
+    if (char_pressed == '\0') return INPUT_WAITING;
+
+    if (char_pressed == '#') return INPUT_CONFIRMED;
+
+    uint8_t len = strlen(buffer);
+
+    if (char_pressed == '*') {
+        if (len > 0) buffer[len - 1] = '\0';
+        else return INPUT_CANCELLED;
+        return INPUT_WAITING;
+    }
+
+    // Apenas concatena o número, sem lógica de toques múltiplos
+    if (char_pressed >= '0' && char_pressed <= '9') {
+        if (len < max_len) {
+            buffer[len] = char_pressed;
+            buffer[len + 1] = '\0';
+        }
+    }
     return INPUT_WAITING;
 }
 

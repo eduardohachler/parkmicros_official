@@ -50,5 +50,5 @@ char MapKeyToChar(unsigned int tecla) {
     if (IS_KEY_SET(tecla, MK_KASTERISK)) return '*'; 
     if (IS_KEY_SET(tecla, MK_KSHARP)) return '#';
     
-    return '\0'; // Nenhuma tecla válida detetada
+    return '\0'; // Nenhuma tecla válida detectada
 }
