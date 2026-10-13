@@ -3,10 +3,19 @@
 #include "System.h"
 #include "Comms.h"
 #include "Date.h"
+#include "ProcessKey.h"
+#include "DrawScreen.h"
 
 #define MAX_TICKETS 50
 
 SystemState system_state = {0};
+uint32_t ultimo_tempo_onda = 0;
+
+typedef void (*DrawScreen_t)(SystemState*);
+typedef void (*ProcessKey_t)(unsigned int, SystemState*);
+
+DrawScreen_t current_DrawScreen = NULL;
+ProcessKey_t current_ProcessKey = NULL;
 
 // ----------------------------------------------------------
 // Callbacks de recebimento de mensagens pela porta serial.
@@ -55,7 +64,7 @@ void System_Init() {
     Comms_Init(onPaymentResult, onTimeReceived, onViaStatus, onSimpleAck);
 
     // 6. Inicializar o estado do sistema.
-    system_state.current_screen = SCREEN_RELOGIO;
+    System_SetScreen(SCREEN_RELOGIO);
 
 }
 
@@ -78,7 +87,7 @@ void System_RemoveTicket(const char* plate) {
     }
 }
 
-bool System_VerifyIrregularities() {
+void System_VerifyIrregularities() {
     uint32_t current_time = get_millis();
     bool any_irregular = 0;
 
@@ -95,7 +104,7 @@ bool System_VerifyIrregularities() {
         }
     }
 
-    return any_irregular;
+    system_state.alarm_active = any_irregular;
 }
 
 void System_UpgradeTicket(const char* plate, uint8_t new_modality) {
@@ -137,4 +146,75 @@ void System_UpgradeTicket(const char* plate, uint8_t new_modality) {
             return; // Ticket atualizado com sucesso
         }
     }
+}
+
+void System_DrawScreen(uint32_t current_time) {
+    if (system_state.show_message) {
+        if (system_state.message_expiration_time <= current_time) {
+            system_state.show_message = 0; // Desativa a exibição da mensagem
+            system_state.update_display = 1; // Atualiza a tela para voltar ao estado anterior
+
+        }
+    }
+    if (system_state.update_display && !system_state.show_message) {
+        system_state.update_display = 0; // Limpa a flag após atualizar
+        current_DrawScreen(&system_state);
+        
+    }
+
+    system_state.first_screen_draw = 0;
+}
+
+void System_ProcessKey(unsigned int tecla) {
+    system_state.show_message = 0; // Desativa a exibição da mensagem ao pressionar qualquer tecla
+    system_state.update_display = 1; // Atualiza a tela para voltar ao estado anterior
+    
+    current_ProcessKey(tecla, &system_state);
+}
+
+void System_SetScreen(Screen screen) {
+    switch (screen) {
+        // case SCREEN_RELOGIO: ProcessKey_Relogio(teclas); break;
+        case SCREEN_DIGITAR_PLACA: 
+            current_ProcessKey = ProcessKey_DigitarPlaca; 
+            current_DrawScreen = DrawScreen_DigitarPlaca;
+            break;
+        case SCREEN_ESCOLHER_MODALIDADE: 
+            current_ProcessKey = ProcessKey_EscolherModalidade; 
+            current_DrawScreen = DrawScreen_EscolherModalidade;
+            break;
+        case SCREEN_PAGAMENTO: 
+            current_ProcessKey = ProcessKey_Pagamento; 
+            current_DrawScreen = DrawScreen_Pagamento;
+            break;
+        
+        // case SCREEN_CARTAO_SENHA: ProcessKey_CartaoSenha(teclas); break;
+        // case SCREEN_ADMIN_SENHA: 
+        //     current_ProcessKey = ProcessKey_AdminSenha; 
+        //     current_DrawScreen = DrawScreen_AdminSenha;
+        //     break;
+        // case SCREEN_ADMIN_MENU: ProcessKey_AdminMenu(teclas); break;
+        
+    }
+
+    system_state.update_display = 1;
+    system_state.first_screen_draw = 1;
+}
+
+void System_Alarm(uint32_t current_time) {
+    if (system_state.alarm_active) 
+            if (current_time - ultimo_tempo_onda >= 500) {
+                ultimo_tempo_onda = current_time;
+                
+                // Inverte o estado do pino (Gera a onda quadrada)
+                PORTB ^= (1 << PB5);
+            }
+}
+
+void System_UpdateDisplay() {
+    system_state.update_display = 1;
+}
+
+void System_UpdateTime(uint32_t current_time) {
+    system_state.current_time = current_time;
 }

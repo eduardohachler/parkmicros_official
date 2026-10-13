@@ -6,30 +6,30 @@
 #include <string.h>
 #include "DrawScreen.h"
 
-void ProcessKey_DigitarPlaca(unsigned int tecla, SystemState* state) {     // função para digitar a placa e avaliar se ela é verídica
-    InputResult res = ProcessInputPlaca(tecla, (char*)state->text_buffer, 7);
+void ProcessKey_DigitarPlaca(unsigned int tecla, SystemState* system_state) {     // função para digitar a placa e avaliar se ela é verídica
+    InputResult res = ProcessInputPlaca(tecla, (char*)system_state->text_buffer, 7);
     
     if (res == INPUT_CANCELLED) {
-        system_state.current_screen = SCREEN_RELOGIO;
-        state->text_buffer[0] = '\0';
+        System_SetScreen(SCREEN_RELOGIO);
+        system_state->text_buffer[0] = '\0';
         
     } else if (res == INPUT_CONFIRMED) {
-        if (strlen((char*)state->text_buffer) == 7) {
+        if (strlen((char*)system_state->text_buffer) == 7) {
             // Lógica de validação
-            if (plate_validation((char*)state->text_buffer)) {
-                system_state.current_screen = SCREEN_ESCOLHER_MODALIDADE;
-                state->text_buffer[0] = '\0';
+            if (plate_validation((char*)system_state->text_buffer)) {
+                System_SetScreen(SCREEN_ESCOLHER_MODALIDADE);
+                system_state->text_buffer[0] = '\0';
             } else {
-                DrawMessage("PLACA INVALIDA", 2000, state);
-                state->text_buffer[0] = '\0';
+                DrawMessage("PLACA INVALIDA", 2000, system_state);
+                system_state->text_buffer[0] = '\0';
             }
         } else {
-            DrawMessage("FALTAM NUMEROS", 2000, state);
+            DrawMessage("FALTAM NUMEROS", 2000, system_state);
         }
     }
     
     // Se for só INPUT_WAITING, ele só atualiza a tela para mostrar a nova letra
-    system_state.update_display = 1;
+    system_state->update_display = 1;
 }
 
 void ProcessKey_EscolherModalidade (unsigned int tecla, SystemState* state) { 
@@ -64,9 +64,8 @@ void ProcessKey_EscolherModalidade (unsigned int tecla, SystemState* state) {
         return; // Botão inválido apertado
     }
 
-    if (system_state.valor_pagar[0] != '\0') {
-        system_state.current_screen = SCREEN_PAGAMENTO;
-        system_state.update_display = 1;
+    if (state->valor_pagar[0] != '\0') {
+        System_SetScreen(SCREEN_PAGAMENTO);
     }
 }
 
@@ -79,19 +78,19 @@ void ProcessKey_AdminSenha (unsigned int tecla, SystemState* state) {
 
     if (res == INPUT_CANCELLED) {
         // se o usuário pressionar B, volta para a tela anterior
-        system_state.current_screen = SCREEN_DIGITAR_PLACA;
+        System_SetScreen(SCREEN_DIGITAR_PLACA);
         state->text_buffer[0] = '\0';       // Limpar o buffer de texto
     } else if (res == INPUT_CONFIRMED) {
         // caso ele aperte A, verificamos se a senha está correta
         if (strcmp((char*)state->text_buffer, "12345") == 0) { // senha correta
-            system_state.current_screen = SCREEN_ADMIN_MENU;
+            System_SetScreen(SCREEN_ADMIN_MENU);
             state->text_buffer[0] = '\0';       // Limpar o buffer de texto
         } else {
             // senha incorreta, limpa a tela e aparece a mensagem de incorreta
             DrawMessage("SENHA INCORRETA", 2000, state);
             state->text_buffer[0] = '\0';       // Limpar o buffer de texto
         }
+    } else {
+        System_UpdateDisplay();
     }
-
-    system_state.update_display = 1; // Atualiza a tela para mostrar a mensagem de erro ou a tela do menu
 }

@@ -34,10 +34,11 @@ void DrawScreen_EscolherModalidade(SystemState* state) {
 }
 
 void DrawScreen_Pagamento(SystemState* state) {
-    clear_display();
+    if (state->first_screen_draw)
+        clear_display();
 
-    display_set_cursor_position(1, 0);
-    display_send_text("Insira moedas");
+    DrawLoopText("Insira moedas ou cartao", 1, state->current_time, state->first_screen_draw);
+    state->update_display = 1; // Necessário para o LoopText
 }
 
 void DrawMessage(const char* message, uint32_t duration_ms, SystemState* state) {
@@ -46,5 +47,5 @@ void DrawMessage(const char* message, uint32_t duration_ms, SystemState* state) 
     display_send_text(message);
     state->show_message = 1; // Ativa a exibição da mensagem
     state->message_expiration_time = get_millis() + duration_ms; // Define o
-
+    state->first_screen_draw = 1;
 }

@@ -120,33 +120,40 @@ void DrawGenericInput(const char* titulo, const char* buffer, bool is_password) 
 
 // Variáveis de controle para texto em loop.
 #define FIRST_LOOP_TIME 1000 // 1 segundo
-#define LOOP_TICK_TIME 700
+#define LOOP_TICK_TIME 400
 
 uint8_t loop_text_index = 0;
 uint8_t loop_text_size = 0;
 uint32_t loop_text_next_update = 0;
 
 // Usar apenas quando houver certeza que o texto é maior que o display.
-void DrawLoopText(const char* text, uint8_t row, uint32_t current_time) {
-    if (loop_text_next_update == 0) { // Primeiro desenho do texto em loop. Tempo maior até começar a fazer o loop.
+void DrawLoopText(const char* text, uint8_t row, uint32_t current_time, bool first_screen_draw) {
+    if (first_screen_draw) {
+        loop_text_size = strlen(text);
         loop_text_next_update = FIRST_LOOP_TIME + current_time;
+        loop_text_index = 0;
         display_set_cursor_position(row, 0);
         for (int i = 0; i < 16; i++) {
-            display_send_comand_data(text[i], 1);  // 1 em rs para dizer que é um dado
+            display_send_comand_data(text[i], 1);
         }
+        return;
     }
-    else if (loop_text_next_update <= current_time) {
+    if (loop_text_next_update <= current_time) {
         loop_text_index++;
-        for (int i = loop_text_index; i < 16 + loop_text_index; i++) {
-            display_send_comand_data(text[i], 1);  // 1 em rs para dizer que é um dado
-        }
-        loop_text_next_update = LOOP_TICK_TIME + current_time;
-        
-    }
-}
 
-void SetLoopText(const char* text) {
-    loop_text_size = strlen(text);
-    loop_text_next_update = 0;
+        if (loop_text_index + 16 > loop_text_size) {
+            loop_text_index = 0;
+        }
+        if (loop_text_index == 0 || loop_text_index + 16 == loop_text_size) {
+            loop_text_next_update = current_time + FIRST_LOOP_TIME;
+        } else {
+            loop_text_next_update = current_time + LOOP_TICK_TIME;
+        }
+
+        display_set_cursor_position(row, 0);
+        for (int i = 0; i < 16; i++) {
+            display_send_comand_data(text[loop_text_index + i], 1);
+        }
+    }
 }
 
