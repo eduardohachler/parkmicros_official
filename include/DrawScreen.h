@@ -3,6 +3,6 @@
 
 void DrawScreen_DigitarPlaca(SystemState* state);
 
-void DrawScreen_Tempo(SystemState* state);
+void DrawScreen_EscolherModalidade(SystemState* state);
 
 void DrawMessage(const char* message, uint32_t duration_ms, SystemState* state);

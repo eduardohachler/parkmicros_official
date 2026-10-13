@@ -16,21 +16,28 @@ void DrawScreen_AdminSenha(SystemState* state) {
     DrawGenericInput("SENHA ADMIN", (char*)state->text_buffer, true);
 }
 
-void DrawScreen_Tempo(SystemState* state) {
+void DrawScreen_EscolherModalidade(SystemState* state) {
     clear_display();
     if (state->is_pcd_idoso) {
-        display_set_cursor_position(1, 2);
+        display_set_cursor_position(1, 0);
         display_send_text("1)30M   2)1H");
 
-        display_set_cursor_position(2, 2);
-        display_send_text("3)2H   4)ILIMITADO"); 
+        display_set_cursor_position(2, 0);
+        display_send_text("3)2H   4)ILIMIT."); 
     } else {
-        display_set_cursor_position(1, 2);
+        display_set_cursor_position(1, 0);
         display_send_text("1)30M   2)1H");
 
-        display_set_cursor_position(2, 2);
-        display_send_text("3)1H30   4)2H"); 
+        display_set_cursor_position(2, 0);
+        display_send_text("3)1H30  4)2H"); 
     }
+}
+
+void DrawScreen_Pagamento(SystemState* state) {
+    clear_display();
+
+    display_set_cursor_position(1, 0);
+    display_send_text("Insira moedas");
 }
 
 void DrawMessage(const char* message, uint32_t duration_ms, SystemState* state) {

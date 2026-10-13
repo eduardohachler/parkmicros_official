@@ -32,39 +32,46 @@ void ProcessKey_DigitarPlaca(unsigned int tecla, SystemState* state) {     // fu
     system_state.update_display = 1;
 }
 
-void ProcessKey_EscolherModalidade (unsigned int tecla, SystemState* state) { // precisa ser unsigned int??
-        if (IS_KEY_SET(tecla, MK_K1)) {     // tecla 1, para até 30 min
-            if (state->is_pcd_idoso) {
-                strcpy((char*)state->valor_pagar, "0"); // estacionamento gratuito para idosos / pcd
-            } else {
-                strcpy((char*)state->valor_pagar, "200"); // 30 minutos
-            }
-        }
-        else if (IS_KEY_SET(tecla, MK_K2)) {        // tecla 2, para até 1H
-            if (state->is_pcd_idoso) {
-                strcpy((char*)state->valor_pagar, "200");
-            } else {
-                strcpy((char*)state->valor_pagar, "350");
-            }
-        }
-        else if (IS_KEY_SET(tecla, MK_K3)) {        // tecla 3, para até 1H30 (normal) ou 2H (idoso)
-            if (state->is_pcd_idoso) {
-                strcpy((char*)state->valor_pagar, "350");
-            } else {
-                strcpy((char*)state->valor_pagar, "450");
-            }
-        }
-        else if (IS_KEY_SET(tecla, MK_K4)) {        // tecla 4, para até 2H ou ilimitado idoso
-            if (state->is_pcd_idoso) {
-                strcpy((char*)state->valor_pagar, "450");
-            } else {
-                strcpy((char*)state->valor_pagar, "600");
-            }
+void ProcessKey_EscolherModalidade (unsigned int tecla, SystemState* state) { 
+    if (IS_KEY_SET(tecla, MK_K1)) {     // tecla 1, para até 30 min
+        if (state->is_pcd_idoso) {
+            strcpy((char*)state->valor_pagar, "0"); // estacionamento gratuito para idosos / pcd
         } else {
-            return; // Botão inválido apertado
+            strcpy((char*)state->valor_pagar, "200"); // 30 minutos
         }
-    system_state.current_screen = SCREEN_PAGAMENTO;
-    system_state.update_display = 1;
+    }
+    else if (IS_KEY_SET(tecla, MK_K2)) {        // tecla 2, para até 1H
+        if (state->is_pcd_idoso) {
+            strcpy((char*)state->valor_pagar, "200");
+        } else {
+            strcpy((char*)state->valor_pagar, "350");
+        }
+    }
+    else if (IS_KEY_SET(tecla, MK_K3)) {        // tecla 3, para até 1H30 (normal) ou 2H (idoso)
+        if (state->is_pcd_idoso) {
+            strcpy((char*)state->valor_pagar, "350");
+        } else {
+            strcpy((char*)state->valor_pagar, "450");
+        }
+    }
+    else if (IS_KEY_SET(tecla, MK_K4)) {        // tecla 4, para até 2H ou ilimitado idoso
+        if (state->is_pcd_idoso) {
+            strcpy((char*)state->valor_pagar, "450");
+        } else {
+            strcpy((char*)state->valor_pagar, "600");
+        }
+    } else {
+        return; // Botão inválido apertado
+    }
+
+    if (system_state.valor_pagar[0] != '\0') {
+        system_state.current_screen = SCREEN_PAGAMENTO;
+        system_state.update_display = 1;
+    }
+}
+
+void ProcessKey_Pagamento(unsigned int tecla, SystemState* state) {
+
 }
 
 void ProcessKey_AdminSenha (unsigned int tecla, SystemState* state) {

@@ -41,7 +41,7 @@ int main() {
                     // case SCREEN_RELOGIO: ProcessKey_Relogio(teclas); break;
                     case SCREEN_DIGITAR_PLACA: ProcessKey_DigitarPlaca(teclas, &system_state); break;
                     case SCREEN_ESCOLHER_MODALIDADE: ProcessKey_EscolherModalidade(teclas, &system_state); break;
-                    // case SCREEN_PAGAMENTO: ProcessKey_Pagamento(teclas); break;
+                    case SCREEN_PAGAMENTO: ProcessKey_Pagamento(teclas); break;
                     // case SCREEN_CARTAO_SENHA: ProcessKey_CartaoSenha(teclas); break;
                     case SCREEN_ADMIN_SENHA: ProcessKey_AdminSenha(teclas, &system_state); break;
                     // case SCREEN_ADMIN_MENU: ProcessKey_AdminMenu(teclas); break;
@@ -73,6 +73,7 @@ int main() {
                 if (system_state.message_expiration_time <= current_time) {
                     system_state.show_message = 0; // Desativa a exibição da mensagem
                     system_state.update_display = 1; // Atualiza a tela para voltar ao estado anterior
+
                 }
             }
             if (system_state.update_display && !system_state.show_message) {
@@ -80,7 +81,7 @@ int main() {
                     // case SCREEN_RELOGIO: DrawScreen_Relogio(&system_state); break;
                     case SCREEN_DIGITAR_PLACA: DrawScreen_DigitarPlaca(&system_state); break;
                     case SCREEN_ESCOLHER_MODALIDADE: DrawScreen_EscolherModalidade(&system_state); break;
-                    // case SCREEN_PAGAMENTO: DrawScreen_Pagamento(&system_state); break;
+                    case SCREEN_PAGAMENTO: DrawScreen_Pagamento(&system_state); break;
                     // case SCREEN_CARTAO_SENHA: DrawScreen_CartaoSenha(&system_state); break;
                     case SCREEN_ADMIN_SENHA: DrawScreen_AdminSenha(&system_state); break;
                     // case SCREEN_ADMIN_MENU: DrawScreen_AdminMenu(&system_state); break;

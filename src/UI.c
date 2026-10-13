@@ -4,6 +4,7 @@
 #include "Display.h"
 #include <avr/pgmspace.h>
 #include <stdbool.h>
+#include "System.h"
 
 const char t9_map[10][6] = {
     "0",       // 0
@@ -116,3 +117,36 @@ void DrawGenericInput(const char* titulo, const char* buffer, bool is_password) 
         display_send_text((char*)buffer);
     }
 }
+
+// Variáveis de controle para texto em loop.
+#define FIRST_LOOP_TIME 1000 // 1 segundo
+#define LOOP_TICK_TIME 700
+
+uint8_t loop_text_index = 0;
+uint8_t loop_text_size = 0;
+uint32_t loop_text_next_update = 0;
+
+// Usar apenas quando houver certeza que o texto é maior que o display.
+void DrawLoopText(const char* text, uint8_t row, uint32_t current_time) {
+    if (loop_text_next_update == 0) { // Primeiro desenho do texto em loop. Tempo maior até começar a fazer o loop.
+        loop_text_next_update = FIRST_LOOP_TIME + current_time;
+        display_set_cursor_position(row, 0);
+        for (int i = 0; i < 16; i++) {
+            display_send_comand_data(text[i], 1);  // 1 em rs para dizer que é um dado
+        }
+    }
+    else if (loop_text_next_update <= current_time) {
+        loop_text_index++;
+        for (int i = loop_text_index; i < 16 + loop_text_index; i++) {
+            display_send_comand_data(text[i], 1);  // 1 em rs para dizer que é um dado
+        }
+        loop_text_next_update = LOOP_TICK_TIME + current_time;
+        
+    }
+}
+
+void SetLoopText(const char* text) {
+    loop_text_size = strlen(text);
+    loop_text_next_update = 0;
+}
+

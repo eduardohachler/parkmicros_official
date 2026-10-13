@@ -81,6 +81,8 @@ void System_UpgradeTicket(const char* plate, uint8_t new_modality);
 // VARIÁVEIS GLOBAIS EXPORTADAS
 // ========================================================================
 
+void System_SetScreen(Screen newScreen);
+
 /** 
  * @brief Estado global da interface e do hardware. 
  * Declarada como extern para que outros arquivos (.c) possam ler e alterar 

@@ -64,11 +64,9 @@ void Display_Init(void) {
 }
 
 void display_send_text(char* texto) {
-
     while(*texto != '\0') {
         display_send_comand_data(*texto, 1);  // 1 em rs para dizer que é um dado
         texto++;
-
     }
 }
 
