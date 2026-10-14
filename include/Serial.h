@@ -13,3 +13,5 @@ void Serial_SendString(const char* str);
 bool Serial_Available(void);
 char Serial_ReadChar(void);
 
+void Serial_Debug(const char *format, ...);
+

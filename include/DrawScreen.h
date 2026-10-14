@@ -1,6 +1,8 @@
 #pragma once
 #include "System.h"
 
+void DrawScreen_Relogio(SystemState* state);
+
 void DrawScreen_DigitarPlaca(SystemState* state);
 
 void DrawScreen_EscolherModalidade(SystemState* state);

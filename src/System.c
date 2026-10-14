@@ -5,6 +5,7 @@
 #include "Date.h"
 #include "ProcessKey.h"
 #include "DrawScreen.h"
+#include "Serial.h"
 
 #define MAX_TICKETS 50
 
@@ -32,14 +33,15 @@ void onPaymentResult(char status) {
 }
 
 void onTimeReceived(uint8_t dia, uint8_t mes, uint16_t ano, uint8_t hora, uint8_t min) {
-
+    RTC_SetDate(dia, mes, ano, hora, min);
+    Serial_Debug("Time received.\n");
 }
 
 void onViaStatus(uint8_t via_id, const char* placa) {
 
 }
 
-void onSimpleAck() {
+void onSimpleAck(char status) {
 
 }
 
@@ -50,6 +52,8 @@ ParkingTicket vagas[MAX_TICKETS] = {0}; // Inicializa todas as vagas como vazias
 /*TO-DO*/
 void System_Init() {
     // 1. Descobrir e setar a data atual.
+    RTC_Init();
+    // TO-DO
 
     // 2. Inicializar o "tick do sistema" para ter o tempo em milissegundos desde o boot do sistema.
     SystemTick_Init();
@@ -65,6 +69,7 @@ void System_Init() {
 
     // 6. Inicializar o estado do sistema.
     System_SetScreen(SCREEN_RELOGIO);
+
 
 }
 
@@ -174,7 +179,10 @@ void System_ProcessKey(unsigned int tecla) {
 
 void System_SetScreen(Screen screen) {
     switch (screen) {
-        // case SCREEN_RELOGIO: ProcessKey_Relogio(teclas); break;
+        case SCREEN_RELOGIO: 
+            current_ProcessKey = ProcessKey_Relogio; 
+            current_DrawScreen = DrawScreen_Relogio;
+            break;
         case SCREEN_DIGITAR_PLACA: 
             current_ProcessKey = ProcessKey_DigitarPlaca; 
             current_DrawScreen = DrawScreen_DigitarPlaca;

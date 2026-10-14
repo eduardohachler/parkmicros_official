@@ -64,7 +64,7 @@ static OnSimpleAck_cb     cb_ack = NULL;
 void Comms_Init(OnPaymentResult_cb pay_cb, OnTimeReceived_cb time_cb, OnViaStatus_cb via_cb, OnSimpleAck_cb ack_cb) {
     cb_payment = pay_cb;
     cb_time = time_cb;
-    cb_via = via_cb;
+    cb_via = via_cb;    
     cb_ack = ack_cb;
     Serial_Init();
 }

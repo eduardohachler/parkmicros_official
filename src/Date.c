@@ -1,6 +1,7 @@
 #include <avr/io.h>
 #include <avr/interrupt.h>
 #include "Date.h"
+#include "System.h"
 
 
 // ========================================================================
@@ -46,20 +47,37 @@ void SystemTick_Init() {
 // ========================================================================
 // SISTEMA DE DATA (RTC)
 // ========================================================================
+#include <stdlib.h>
+
+typedef enum {
+    RTC_NONE,
+    RTC_SEGUNDO,
+    RTC_MINUTO,
+    RTC_HORA,
+    RTC_DIA,
+    RTC_MES,
+    RTC_ANO
+} RTC_UpdateLayer;
+
 #ifndef F_CPU
 #define F_CPU 16000000UL
 #endif
 
 volatile uint8_t rtc_segundos = 0;
 volatile uint8_t rtc_minutos = 0;
-volatile uint8_t rtc_horas = 0;
+volatile uint8_t rtc_horas = 10;
+volatile uint8_t rtc_dia = 1;
+volatile uint8_t rtc_mes = 1;
+volatile uint16_t rtc_ano = 2026;
+
+volatile RTC_UpdateLayer update_layer = 0;
 
 // Prescaler escolhido = 1024
 // Como o Timer2 tem 8 bits, ele transborda a cada 256 passos (0 a 255)
 // Total de ciclos de CPU por interrupção = 1024 * 256 = 262144
 #define CICLOS_POR_INTERRUPCAO (1024UL * 256UL)
 
-void Timer2_RTC_Init(void) {
+void RTC_Init(void) {
     // 1. Configura o Modo Normal (O Timer simplesmente conta até 255 e zera)
     TCCR2A = 0;
     TCCR2B = 0;
@@ -71,6 +89,25 @@ void Timer2_RTC_Init(void) {
     // Bits CS22 = 1, CS21 = 1, CS20 = 1
     TCCR2B |= (1 << CS22) | (1 << CS21) | (1 << CS20);
 }
+
+void RTC_SetDate(uint8_t dia, uint8_t mes, uint16_t ano, uint8_t hora, uint8_t min) {
+    // 1. Desliga as interrupções para garantir uma operação atómica
+    cli(); 
+    
+    rtc_dia = dia;
+    rtc_mes = mes;
+    rtc_ano = ano;
+    rtc_horas = hora;
+    rtc_minutos = min;
+    rtc_segundos = 0; // Sincroniza o arranque do minuto
+    
+    update_layer = RTC_ANO;
+
+    // 2. Volta a ligar as interrupções
+    sei();
+}
+
+
 
 // ---------------------------------------------------------
 // INTERRUPÇÃO: Dispara automaticamente quando o Timer zera
@@ -91,19 +128,114 @@ ISR(TIMER2_OVF_vect) {
         ciclos_acumulados -= F_CPU; 
         
         rtc_segundos++;
-        
+        update_layer = RTC_SEGUNDO;
+
         if (rtc_segundos >= 60) {
             rtc_segundos = 0;
             rtc_minutos++;
+            update_layer = RTC_MINUTO;
             
             if (rtc_minutos >= 60) {
                 rtc_minutos = 0;
                 rtc_horas++;
+                update_layer = RTC_HORA;
                 
                 if (rtc_horas >= 24) {
                     rtc_horas = 0;
+                    rtc_dia++;
+                    update_layer = RTC_DIA;
+
+                    // Descobre quantos dias tem o mês atual
+                    uint8_t dias_neste_mes = 31; // A maioria tem 31
+                    
+                    if (rtc_mes == 4 || rtc_mes == 6 || rtc_mes == 9 || rtc_mes == 11) {
+                        dias_neste_mes = 30;
+                    } 
+                    else if (rtc_mes == 2) {
+                        // Lógica de ano bissexto (Divisível por 4, mas exceção para viradas de século)
+                        if ((rtc_ano % 4 == 0 && rtc_ano % 100 != 0) || (rtc_ano % 400 == 0)) {
+                            dias_neste_mes = 29;
+                        } else {
+                            dias_neste_mes = 28;
+                        }
+                    }
+
+                    // Verifica se o dia ultrapassou o limite do mês atual
+                    if (rtc_dia > dias_neste_mes) {
+                        rtc_dia = 1; // Volta ao dia 1
+                        rtc_mes++;   // Avança o mês
+                        update_layer = RTC_MES;
+
+                        // Verifica se o ano virou
+                        if (rtc_mes > 12) {
+                            rtc_mes = 1;
+                            rtc_ano++;
+                            update_layer = RTC_ANO;
+                        }
+                    }
                 }
             }
         }
     }
 }
+
+void RTC_DrawDate(SystemState* state) {
+    char buffer[6];
+    uint8_t current_layer;
+
+    cli();
+    current_layer = update_layer;
+    update_layer = RTC_NONE;
+    sei();
+
+    if (state->first_screen_draw) {
+        clear_display();
+        current_layer = RTC_ANO;
+
+        display_set_cursor_position(1, 6);
+        display_send_text(":");
+        display_set_cursor_position(1, 9);
+        display_send_text(":");
+        display_set_cursor_position(0, 5);
+        display_send_text("/");
+        display_set_cursor_position(0, 8);
+        display_send_text("/");
+    }
+
+    switch (current_layer) {
+        case RTC_ANO:
+            display_set_cursor_position(0, 9);
+            utoa(rtc_ano, buffer, 10);
+            display_send_text(buffer);
+        case RTC_MES:
+            display_set_cursor_position(0, 6);
+            if (rtc_mes < 10) { buffer[0] = '0'; utoa(rtc_mes, buffer + 1, 10); } 
+            else { utoa(rtc_mes, buffer, 10); }
+            display_send_text(buffer);
+        case RTC_DIA:
+            display_set_cursor_position(0, 3);
+            if (rtc_dia < 10) { buffer[0] = '0'; utoa(rtc_dia, buffer + 1, 10); } 
+            else { utoa(rtc_dia, buffer, 10); }
+            display_send_text(buffer);
+        case RTC_HORA:
+            display_set_cursor_position(1, 4);
+            if (rtc_horas < 10) { buffer[0] = '0'; utoa(rtc_horas, buffer + 1, 10); } 
+            else { utoa(rtc_horas, buffer, 10); }
+            display_send_text(buffer);
+        case RTC_MINUTO:
+            display_set_cursor_position(1, 7);
+            if (rtc_minutos < 10) { buffer[0] = '0'; utoa(rtc_minutos, buffer + 1, 10); } 
+            else { utoa(rtc_minutos, buffer, 10); }
+            display_send_text(buffer);
+        case RTC_SEGUNDO:
+            display_set_cursor_position(1, 10);
+            if (rtc_segundos < 10) { buffer[0] = '0'; utoa(rtc_segundos, buffer + 1, 10); } 
+            else { utoa(rtc_segundos, buffer, 10); }
+            display_send_text(buffer);
+        case RTC_NONE:
+            break;
+    }
+
+    update_layer = 0;
+}
+

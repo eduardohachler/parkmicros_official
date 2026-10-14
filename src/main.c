@@ -15,7 +15,7 @@ int main() {
     uint32_t ultimo_tempo_verificar_irregularidade = 0;
 
     // para testar puramente a exibição das mensagens
-    System_SetScreen(SCREEN_PAGAMENTO);
+    System_SetScreen(SCREEN_RELOGIO);
 
     while (1) {
         uint32_t current_time = get_millis();

@@ -6,14 +6,35 @@
 #include <string.h>
 #include "DrawScreen.h"
 
+// void ProcessKey_DigitarPlaca(unsigned int tecla, SystemState* system_state) {     // função para digitar a placa e avaliar se ela é verídica
+//     InputResult res = ProcessInputPlaca(tecla, (char*)system_state->text_buffer, 7);   
+//     if (res == INPUT_CANCELLED) {
+//         System_SetScreen(SCREEN_RELOGIO);
+//         system_state->text_buffer[0] = '\0';    
+//     } else if (res == INPUT_CONFIRMED) {
+//         if (strlen((char*)system_state->text_buffer) == 7) {
+//             // Lógica de validação
+//             if (plate_validation((char*)system_state->text_buffer)) {
+//                 System_SetScreen(SCREEN_ESCOLHER_MODALIDADE);
+//                 system_state->text_buffer[0] = '\0';
+//             } else {
+//                 DrawMessage("PLACA INVALIDA", 2000, system_state);
+//                 system_state->text_buffer[0] = '\0';
+//             }
+//         } else {
+//             DrawMessage("FALTAM NUMEROS", 2000, system_state);
+//         }
+//     }
+//     // Se for só INPUT_WAITING, ele só atualiza a tela para mostrar a nova letra
+//     system_state->update_display = 1;
+// }
+
+void ProcessKey_Relogio(unsigned int tecla, SystemState* state) {
+    System_SetScreen(SCREEN_DIGITAR_PLACA);
+}
+
 void ProcessKey_DigitarPlaca(unsigned int tecla, SystemState* system_state) {     // função para digitar a placa e avaliar se ela é verídica
-    InputResult res = ProcessInputPlaca(tecla, (char*)system_state->text_buffer, 7);
-    
-    if (res == INPUT_CANCELLED) {
-        System_SetScreen(SCREEN_RELOGIO);
-        system_state->text_buffer[0] = '\0';
-        
-    } else if (res == INPUT_CONFIRMED) {
+    if (IS_KEY_SET(tecla, MK_KA)) { // Confirma
         if (strlen((char*)system_state->text_buffer) == 7) {
             // Lógica de validação
             if (plate_validation((char*)system_state->text_buffer)) {
@@ -27,13 +48,23 @@ void ProcessKey_DigitarPlaca(unsigned int tecla, SystemState* system_state) {   
             DrawMessage("FALTAM NUMEROS", 2000, system_state);
         }
     }
+    else if (IS_KEY_SET(tecla, MK_KB)) { // Volta
+        System_SetScreen(SCREEN_RELOGIO);
+        system_state->text_buffer[0] = '\0';
+    }
+    else { // Outra tecla.
+        ProcessInputPlaca(tecla, (char*)system_state->text_buffer, 7);
+    }
     
     // Se for só INPUT_WAITING, ele só atualiza a tela para mostrar a nova letra
     system_state->update_display = 1;
 }
 
 void ProcessKey_EscolherModalidade (unsigned int tecla, SystemState* state) { 
-    if (IS_KEY_SET(tecla, MK_K1)) {     // tecla 1, para até 30 min
+    if (IS_KEY_SET(tecla, MK_KB)) { // Volta
+        System_SetScreen(SCREEN_DIGITAR_PLACA);
+    }
+    else if (IS_KEY_SET(tecla, MK_K1)) {     // tecla 1, para até 30 min
         if (state->is_pcd_idoso) {
             strcpy((char*)state->valor_pagar, "0"); // estacionamento gratuito para idosos / pcd
         } else {
@@ -70,7 +101,10 @@ void ProcessKey_EscolherModalidade (unsigned int tecla, SystemState* state) {
 }
 
 void ProcessKey_Pagamento(unsigned int tecla, SystemState* state) {
-
+    if (IS_KEY_SET(tecla, MK_KB)) { // Volta
+        strcpy(state->valor_pagar, "");
+        System_SetScreen(SCREEN_ESCOLHER_MODALIDADE);
+    }
 }
 
 void ProcessKey_AdminSenha (unsigned int tecla, SystemState* state) {

@@ -5,6 +5,7 @@
 #include <avr/pgmspace.h>
 #include <stdbool.h>
 #include "System.h"
+#include "ProcessKey.h"
 
 const char t9_map[10][6] = {
     "0",       // 0
@@ -19,6 +20,55 @@ const char t9_map[10][6] = {
     "9WXYZ"    // 9
 };
 
+// InputResult ProcessInputPlaca(unsigned int tecla, char* buffer, uint8_t max_len) {
+//     static unsigned int last_key = 0;
+//     static uint8_t toques = 0;
+//     static uint32_t last_key_time = 0;
+//     char char_pressed = MapKeyToChar(tecla);
+//     if (char_pressed == '\0') return INPUT_WAITING;
+//     // Comandos de navegação
+//     if (char_pressed == KEY_CONFIRM) {
+//         last_key = 0;
+//         return INPUT_CONFIRMED;
+//     }
+//     uint8_t len = strlen(buffer);
+//     // Comando de apagar
+//     if (char_pressed == KEY_BACKSPACE) {
+//         last_key = 0;
+//         if (len > 0) {
+//             buffer[len - 1] = '\0';
+//         } else {
+//             return INPUT_CANCELLED;
+//         }
+//         return INPUT_WAITING;
+//     }
+//     // mini máquina de estados para teclado
+//     if (char_pressed >= '0' && char_pressed <= '9') {
+//         uint32_t current_time = get_millis();
+//         uint8_t indice = char_pressed - '0';
+//         // caso aperte a mesma tecla rapidamente
+//         if (tecla == last_key && (current_time - last_key_time) < 900) {
+//             toques++;
+//             // caso algum imbecil aperte mais de 4 vezes
+//             uint8_t limite_char = strlen(t9_map[indice]);
+//             toques = toques % limite_char;
+//             if (len > 0) {
+//                 buffer[len - 1] = t9_map[indice][toques];
+//             }
+//         // demorou para apertar a mesma tecla, ou apertou uma tecla diferente
+//         } else {
+//             if (len < max_len) {
+//                 buffer[len] = t9_map[indice][0];
+//                 buffer[len + 1] = '\0';
+//                 toques = 0;
+//             }
+//         }
+//         last_key = tecla;
+//         last_key_time = current_time;
+//     }
+//     return INPUT_WAITING;
+// }
+
 InputResult ProcessInputPlaca(unsigned int tecla, char* buffer, uint8_t max_len) {
     static unsigned int last_key = 0;
     static uint8_t toques = 0;
@@ -29,14 +79,14 @@ InputResult ProcessInputPlaca(unsigned int tecla, char* buffer, uint8_t max_len)
     if (char_pressed == '\0') return INPUT_WAITING;
 
     // Comandos de navegação
-    if (char_pressed == '#') {
+    if (char_pressed == KEY_CONFIRM) {
         last_key = 0;
         return INPUT_CONFIRMED;
     }
 
     uint8_t len = strlen(buffer);
     // Comando de apagar
-    if (char_pressed == '*') {
+    if (char_pressed == KEY_BACKSPACE) {
         last_key = 0;
         if (len > 0) {
             buffer[len - 1] = '\0';
@@ -78,12 +128,11 @@ InputResult ProcessInputPlaca(unsigned int tecla, char* buffer, uint8_t max_len)
 InputResult ProcessNumericInput(unsigned int tecla, char* buffer, uint8_t max_len) {
     char char_pressed = MapKeyToChar(tecla);
     if (char_pressed == '\0') return INPUT_WAITING;
-
-    if (char_pressed == '#') return INPUT_CONFIRMED;
+    if (char_pressed == KEY_CONFIRM) return INPUT_CONFIRMED;
 
     uint8_t len = strlen(buffer);
 
-    if (char_pressed == '*') {
+    if (char_pressed == KEY_BACK) {
         if (len > 0) buffer[len - 1] = '\0';
         else return INPUT_CANCELLED;
         return INPUT_WAITING;

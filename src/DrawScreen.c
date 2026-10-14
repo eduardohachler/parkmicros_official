@@ -5,6 +5,10 @@
 #include "Date.h"
 #include <stdbool.h>
 
+void DrawScreen_Relogio(SystemState* state) {
+    RTC_DrawDate(state);
+    state->update_display = 1;
+}
 
 void DrawScreen_DigitarPlaca(SystemState* state) {
     // Lógica para desenhar a tela de digitar placa
