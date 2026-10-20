@@ -34,7 +34,9 @@ void onPaymentResult(char status) {
 
 void onTimeReceived(uint8_t dia, uint8_t mes, uint16_t ano, uint8_t hora, uint8_t min) {
     RTC_SetDate(dia, mes, ano, hora, min);
-    Serial_Debug("Time received.\n");
+    // Serial_Debug("Time received.\n");
+    Comms_SendSimpleAck('H');       // manda a resposta 'PH' de volta ao servidor
+    System_UpdateDisplay();
 }
 
 void onViaStatus(uint8_t via_id, const char* placa) {

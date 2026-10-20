@@ -124,7 +124,7 @@ void clear_status() {
 void Comms_CheckTimeout() {
     // Se a máquina estiver no meio de uma leitura e o silêncio passar de 50ms.
     if (status.is_reading_received || status.received_msg_type != MSG_T_NONE) {
-        if ((get_millis() - tempo_ultimo_byte) > 50) {
+        if ((get_millis() - tempo_ultimo_byte) > 500) {
             clear_status(); // Aborta a leitura corrompida e zera a máquina.
             
             // Opcional: disparar callback de erro aqui.

@@ -123,7 +123,7 @@ void ProcessCoin_Pagamento(uint8_t centavos, SystemState* state) {
         System_SetScreen(SCREEN_RELOGIO);
 
     } else {
-        char msg_saldo[16] = "INSERIDO: R$";
+        char msg_saldo[18] = "INSERIDO: R$";
         char num_str[6];
 
         itoa(valor_inserido_centavos / 100, num_str, 10);
