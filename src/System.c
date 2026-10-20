@@ -64,6 +64,9 @@ void System_Init() {
     // 4. Inicializar o teclado.
     Keyboard_Init();
 
+    DDRD &= ~((1 << PD2) | (1 << PD3)); // define o pino PD2 e PD3 como entrada
+    PORTD |= (1 << PD2) | (1 << PD3); // ativa o pull-up interno para os pinos PD2 e PD3
+
     // 5. Inicializar módulo de comunicação (inicia módulo serial junto).
     Comms_Init(onPaymentResult, onTimeReceived, onViaStatus, onSimpleAck);
 
@@ -159,15 +162,15 @@ void System_DrawScreen(uint32_t current_time) {
             system_state.show_message = 0; // Desativa a exibição da mensagem
             system_state.update_display = 1; // Atualiza a tela para voltar ao estado anterior
 
+            system_state.first_screen_draw = 1;     // para não sobrescrever os pop-ups
         }
     }
     if (system_state.update_display && !system_state.show_message) {
         system_state.update_display = 0; // Limpa a flag após atualizar
         current_DrawScreen(&system_state);
         
+        system_state.first_screen_draw = 0;     // flag será apagada somente após desenhar na tela
     }
-
-    system_state.first_screen_draw = 0;
 }
 
 void System_ProcessKey(unsigned int tecla) {
@@ -178,6 +181,8 @@ void System_ProcessKey(unsigned int tecla) {
 }
 
 void System_SetScreen(Screen screen) {
+    system_state.current_screen = screen;
+    
     switch (screen) {
         case SCREEN_RELOGIO: 
             current_ProcessKey = ProcessKey_Relogio; 
@@ -225,4 +230,30 @@ void System_UpdateDisplay() {
 
 void System_UpdateTime(uint32_t current_time) {
     system_state.current_time = current_time;
+}
+
+void System_CheckCoins(void) {
+    if (system_state.current_screen != SCREEN_PAGAMENTO) return;
+
+    static uint8_t estado_anterior_m1 = 1;
+    static uint8_t estado_anterior_m2 = 1;
+    static uint32_t tempo_ultimo_toque = 0;
+
+    uint32_t tempo_atual = get_millis();
+
+    if (tempo_atual - tempo_ultimo_toque > 50) {
+        uint8_t leitura_m1 = (PIND & (1 << PD2)) ? 1 : 0; // Leitura do pino PD2 (100 centavos)
+        uint8_t leitura_m2 = (PIND & (1 << PD3)) ? 1 : 0; // Leitura do pino PD3 (50 centavos)
+
+        if (leitura_m1 == 0 && estado_anterior_m1 == 1) {       // Leitura da moeda 1 Real
+            ProcessCoin_Pagamento(100, &system_state);
+        }
+    
+        if (leitura_m2 == 0 && estado_anterior_m2 == 1) {       // Leitura da moeda 50 centavos
+            ProcessCoin_Pagamento(50, &system_state);
+        }
+        estado_anterior_m1 = leitura_m1;
+        estado_anterior_m2 = leitura_m2;
+        tempo_ultimo_toque = tempo_atual;
+    }
 }

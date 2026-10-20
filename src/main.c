@@ -36,7 +36,7 @@ int main() {
                 System_ProcessKey(teclas);
 
                 flag_key_pressed = 0; // Limpa a flag
-            }
+            } 
         }
 
         // ----------------------------------------------------

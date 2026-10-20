@@ -13,7 +13,7 @@
 
 // protótipos das funções básicas de todo LCD
 void display_send_comand_data(char byte, char rs);
-void display_send_text(char* texto);
+void display_send_text(const char* texto);
 void Display_Init(void);
 void display_set_cursor_position(char linha, char coluna);
 void clear_display(void);

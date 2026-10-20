@@ -21,6 +21,7 @@ typedef enum {
 } Screen;
 
 typedef struct {
+    uint8_t current_screen : 4;
     uint8_t first_screen_draw : 1;
     uint8_t alarm_active : 1; // 1 bit para o estado do alarme. Quando o estado de algum estacionamento passou do tempo permitido, o alarme é ativado. O alarme só pode ser desativado manualmente pelo administrador.
     uint8_t update_display : 1; // 1 bit para indicar se o display precisa ser atualizado. Quando o estado do sistema muda, essa flag é setada para 1. O display só será atualizado quando essa flag estiver em 1, e após a atualização, ela volta para 0.
@@ -102,3 +103,5 @@ void System_Alarm(uint32_t last_alarm_time);
 void System_UpdateDisplay();
 
 void System_UpdateTime(uint32_t current_time);
+
+void System_CheckCoins(void);

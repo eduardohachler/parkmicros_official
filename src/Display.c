@@ -63,7 +63,7 @@ void Display_Init(void) {
     display_send_comand_data(0x0C, 0);   // liga a tela novamente, mas sem o cursor
 }
 
-void display_send_text(char* texto) {
+void display_send_text(const char* texto) {
     while(*texto != '\0') {
         display_send_comand_data(*texto, 1);  // 1 em rs para dizer que é um dado
         texto++;

@@ -5,6 +5,7 @@
 #include "System.h"
 #include "Display.h"
 #include "Serial.h"
+#include "Comms.h"
 
 int main() {
     System_Init();
@@ -63,6 +64,7 @@ int main() {
 
                 flag_key_pressed = 0; // Limpa a flag
             }
+            System_CheckCoins();
         }
 
         // ----------------------------------------------------

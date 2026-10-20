@@ -41,6 +41,7 @@
 #include "Comms.h"
 #include "Serial.h"
 #include <string.h>
+#include "Date.h"
 
 #define MSG_T_NONE '\0'
 #define MSG_T_ESTACIONAMENTO_REGISTRADO 'E'

@@ -5,6 +5,7 @@
 #include "UI.h"
 #include <string.h>
 #include "DrawScreen.h"
+#include <stdlib.h>
 
 // void ProcessKey_DigitarPlaca(unsigned int tecla, SystemState* system_state) {     // função para digitar a placa e avaliar se ela é verídica
 //     InputResult res = ProcessInputPlaca(tecla, (char*)system_state->text_buffer, 7);   
@@ -100,10 +101,47 @@ void ProcessKey_EscolherModalidade (unsigned int tecla, SystemState* state) {
     }
 }
 
+static uint16_t valor_inserido_centavos = 0; // 16 bits pois vai passar de 255
+
 void ProcessKey_Pagamento(unsigned int tecla, SystemState* state) {
     if (IS_KEY_SET(tecla, MK_KB)) { // Volta
-        strcpy(state->valor_pagar, "");
+        strcpy((char*)state->valor_pagar, "");  // zera a dívida e o valor inserido
+        valor_inserido_centavos = 0;
         System_SetScreen(SCREEN_ESCOLHER_MODALIDADE);
+        
+    }
+}
+
+void ProcessCoin_Pagamento(uint8_t centavos, SystemState* state) {
+    valor_inserido_centavos += centavos;
+    
+    uint16_t meta_pagamento = atoi((char*)state->valor_pagar);
+
+    if (valor_inserido_centavos >= meta_pagamento) {
+        DrawMessage("PAGAMENTO ACEITO", 2000, state);
+        valor_inserido_centavos = 0;
+        System_SetScreen(SCREEN_RELOGIO);
+
+    } else {
+        char msg_saldo[16] = "INSERIDO: R$";
+        char num_str[6];
+
+        itoa(valor_inserido_centavos / 100, num_str, 10);
+        strcat(msg_saldo, num_str);
+        strcat(msg_saldo, ",");
+
+        uint8_t centavos_restantes = valor_inserido_centavos % 100;
+        itoa(centavos_restantes, num_str, 10);
+
+        if (centavos_restantes == 0) strcat(msg_saldo, "00");
+        else if(centavos_restantes < 10) {
+            strcat(msg_saldo, "0");
+            strcat(msg_saldo, num_str);
+        } else {
+            strcat(msg_saldo, num_str);
+        }
+
+        DrawMessage(msg_saldo, 1500, state);
     }
 }
 
