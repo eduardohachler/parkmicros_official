@@ -7,6 +7,8 @@
 #include "Serial.h"
 #include "Comms.h"
 
+extern SystemState system_state; // Adicionado para o debug do ProcessCoin_Pagamento. Remover.
+
 int main() {
     System_Init();
 
@@ -56,7 +58,7 @@ int main() {
                     }
                 }
                 else if (IS_KEY_SET(teclas, MK_KD)) {
-
+                    ProcessCoin_Pagamento(50, &system_state);
                 }
                 else {
                     System_ProcessKey(teclas);

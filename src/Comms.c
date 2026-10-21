@@ -244,12 +244,12 @@ void Comms_ReadReceivedChar(char received) {
                 }
             }
         }
-        else // Não deve chegar aqui se a o recebimento está funcionando.
+        else // Não deve chegar aqui se o recebimento está funcionando.
             clear_status();
     } 
     else if (received == SERVER_TAG)
         status.is_reading_received = 1;
-    else // Não deve chegar aqui se a o recebimento está funcionando.
+    else // Não deve chegar aqui se o recebimento está funcionando.
         clear_status();
 }
 

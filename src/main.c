@@ -31,7 +31,7 @@ int main() {
             
             MK_CheckKeysState();
             
-            // Se alguém apertou algo, você processa aqui instantaneamente
+            // Alguém apertou algo
             if (flag_key_pressed) {
                 unsigned int teclas = MK_GetPressedKeys();
                 
