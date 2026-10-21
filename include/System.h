@@ -31,6 +31,7 @@ typedef struct {
     uint8_t text_buffer[8]; // buffer para armazenar o texto a ser exibido no display. Me parece que não é necessário mais de 8 bytes.
     uint32_t message_expiration_time; // tempo de expiração da mensagem a ser exibida no display, em milissegundos desde o boot do sistema. Quando uma mensagem é mostrada, essa variável é setada para o tempo atual + a duração da mensagem. O display só será atualizado quando o tempo atual for maior ou igual a essa variável.
     uint8_t valor_pagar[4]; // valor a ser pago pelo estacionamento, em centavos. Quando o tempo de estacionamento é selecionado, essa variável é setada para o valor correspondente. O valor a ser pago só será cobrado quando o pagamento for realizado.
+    uint16_t valor_inserido; // para salvar o valor inserido dentro desse estado
     uint32_t current_time;
 } SystemState;
 
@@ -106,3 +107,5 @@ void System_UpdateDisplay();
 void System_UpdateTime(uint32_t current_time);
 
 void System_CheckCoins(void);
+
+void System_ProcessCoins(uint8_t centavos);

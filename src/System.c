@@ -6,6 +6,7 @@
 #include "ProcessKey.h"
 #include "DrawScreen.h"
 #include "Serial.h"
+#include <stdlib.h>
 
 #define MAX_TICKETS 50
 
@@ -264,6 +265,46 @@ void System_UpdateTime(uint32_t current_time) {
     system_state.current_time = current_time;
 }
 
+void System_ProcessCoin(uint8_t centavos) {     // aqui podemos receber de 8 bits, pois será ou 100 ou 50 centavos
+    system_state.valor_inserido += centavos;
+    uint16_t meta_pagamento = atoi((char*)system_state.valor_pagar);
+
+    if (system_state.valor_inserido >= meta_pagamento) {
+        DrawMessage("PAGAMENTO ACEITO", 2000, &system_state);
+        system_state.valor_inserido = 0;
+
+        ParkingTicket novo_ticket = {0};
+        strcpy(novo_ticket.plate, (char*)system_state.text_buffer);
+        novo_ticket.start_time = get_millis();
+        novo_ticket.is_pcd_idoso = system_state.is_pcd_idoso;
+        novo_ticket.modalidade = system_state.modalidade_atual;
+
+        if (System_AddTicket(novo_ticket)) {
+            System_UpgradeTicket(novo_ticket.plate, system_state.modalidade_atual);
+            Comms_SendEstacionamentoRegistrado(novo_ticket.plate, system_state.modalidade_atual);
+        }
+
+        system_state.text_buffer[0] = '\0';
+        system_state.valor_pagar[0] = '\0';
+        System_SetScreen(SCREEN_RELOGIO);
+
+    } else {
+        char linha2[17] = "INSERIDO: R$";
+        char num[5];
+
+        itoa(system_state.valor_inserido / 100, num, 10);
+        strcat(linha2, num);
+        strcat(linha2, ",");
+        uint8_t cent = system_state.valor_inserido % 100;
+        if (cent < 10) strcat(linha2, 0);
+        itoa(cent, num, 10);
+        strcat(linha2, num);
+        
+        if (centavos == 100) DrawMessage2Lines("MOEDA: R$ 1,00", linha2, 1000, &system_state);
+        else DrawMessage2Lines("MOEDA: R$ 0,50", linha2, 1000, &system_state);
+    }
+}
+
 void System_CheckCoins(void) {
     if (system_state.current_screen != SCREEN_PAGAMENTO) return;
 
@@ -274,16 +315,12 @@ void System_CheckCoins(void) {
     uint32_t tempo_atual = get_millis();
 
     if (tempo_atual - tempo_ultimo_toque > 50) {
-        uint8_t leitura_m1 = (PIND & (1 << PD2)) ? 1 : 0; // Leitura do pino PD2 (100 centavos)
-        uint8_t leitura_m2 = (PIND & (1 << PD3)) ? 1 : 0; // Leitura do pino PD3 (50 centavos)
-
-        if (leitura_m1 == 0 && estado_anterior_m1 == 1) {       // Leitura da moeda 1 Real
-            ProcessCoin_Pagamento(100, &system_state);
-        }
+        uint8_t leitura_m1 = (PIND & (1 << PD2)) ? 1 : 0; 
+        uint8_t leitura_m2 = (PIND & (1 << PD3)) ? 1 : 0;    
+        
+        if (leitura_m1 == 0 && estado_anterior_m1 == 1) System_ProcessCoin(100);
+        if (leitura_m2 == 0 && estado_anterior_m2 == 1) System_ProcessCoin(50);
     
-        if (leitura_m2 == 0 && estado_anterior_m2 == 1) {       // Leitura da moeda 50 centavos
-            ProcessCoin_Pagamento(50, &system_state);
-        }
         estado_anterior_m1 = leitura_m1;
         estado_anterior_m2 = leitura_m2;
         tempo_ultimo_toque = tempo_atual;

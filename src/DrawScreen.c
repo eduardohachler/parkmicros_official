@@ -5,6 +5,7 @@
 #include "Date.h"
 #include <stdbool.h>
 #include "ProcessKey.h"
+#include <stdlib.h>
 
 void DrawScreen_Relogio(SystemState* state) {
     RTC_DrawDate(state);
@@ -43,6 +44,28 @@ void DrawScreen_Pagamento(SystemState* state) {
         clear_display();
 
     DrawLoopText("Insira moedas ou cartao", 1, state->current_time, state->first_screen_draw);
+    
+    char linha2[17] = "TOTAL: R$";
+    char num[5];
+    uint16_t meta = atoi((char*)state->valor_pagar);
+    uint8_t cent = 0;
+
+    itoa(meta / 100, num, 10);
+    strcat(linha2, num);
+    strcat(linha2, ",");
+    cent = meta % 100;
+    if (cent < 10) strcat(linha2, "0");
+    itoa(cent, num, 10);
+    strcat(linha2, num);
+
+    // preenche o resto da linha com espaço para limpar caracteres velhos
+    while(strlen(linha2) < 16) {
+        strcat(linha2, " ");
+    }
+
+    display_set_cursor_position(2, 0);  // para escrever na linha de baixo
+    display_send_text(linha2);
+    
     state->update_display = 1; // Necessário para o LoopText
 }
 
@@ -52,6 +75,23 @@ void DrawMessage(const char* message, uint32_t duration_ms, SystemState* state) 
     display_send_text(message);
     state->show_message = 1; // Ativa a exibição da mensagem
     state->message_expiration_time = get_millis() + duration_ms; // Define o
+    state->first_screen_draw = 1;
+}
+
+// para não ter que mudar todas as outras DrawMessages, vou criar essa
+void DrawMessage2Lines(const char* msg1, const char* msg2, uint32_t duration_ms, SystemState* state) {
+    clear_display();
+    
+    // Escreve a linha de cima
+    display_set_cursor_position(1, 0);
+    display_send_text(msg1);
+    
+    // Escreve a linha de baixo
+    display_set_cursor_position(2, 0);
+    display_send_text(msg2);
+    
+    state->show_message = 1; 
+    state->message_expiration_time = get_millis() + duration_ms; 
     state->first_screen_draw = 1;
 }
 

@@ -8,6 +8,7 @@
 #include <stdlib.h>
 #include "Comms.h"
 #include "Date.h"
+#include <avr/pgmspace.h>
 
 // void ProcessKey_DigitarPlaca(unsigned int tecla, SystemState* system_state) {     // função para digitar a placa e avaliar se ela é verídica
 //     InputResult res = ProcessInputPlaca(tecla, (char*)system_state->text_buffer, 7);   
@@ -32,6 +33,8 @@
 //     system_state->update_display = 1;
 // }
 
+extern const char lista_placas_especiais[5][8];
+
 void ProcessKey_Relogio(unsigned int tecla, SystemState* state) {
     System_SetScreen(SCREEN_DIGITAR_PLACA);
 }
@@ -41,6 +44,17 @@ void ProcessKey_DigitarPlaca(unsigned int tecla, SystemState* system_state) {   
         if (strlen((char*)system_state->text_buffer) == 7) {
             // Lógica de validação
             if (plate_validation((char*)system_state->text_buffer)) {
+                
+                system_state->is_pcd_idoso = 0;     // verificação das placas pcd
+                for (uint8_t i = 0; i < 5; i++) {
+                    char placa_ram[8];
+                    strcpy_P(placa_ram, lista_placas_especiais[i]); // vai essencialmente puxar da PROGMEM para a RAM
+                    if (strcmp((char*)system_state->text_buffer, placa_ram) == 0) {
+                        system_state->is_pcd_idoso = 1;
+                        break;
+                    }
+                }
+                
                 System_SetScreen(SCREEN_ESCOLHER_MODALIDADE);
 
             } else {
@@ -54,6 +68,7 @@ void ProcessKey_DigitarPlaca(unsigned int tecla, SystemState* system_state) {   
     else if (IS_KEY_SET(tecla, MK_KB)) { // Volta
         System_SetScreen(SCREEN_RELOGIO);
         system_state->text_buffer[0] = '\0';
+        system_state->valor_inserido = 0;   // caso desista totalmente, perderá as moedas
     }
     else { // Outra tecla.
         ProcessInputPlaca(tecla, (char*)system_state->text_buffer, 7);
@@ -108,66 +123,11 @@ void ProcessKey_EscolherModalidade (unsigned int tecla, SystemState* state) {
     }
 }
 
-static uint16_t valor_inserido_centavos = 0; // 16 bits pois vai passar de 255
-
 void ProcessKey_Pagamento(unsigned int tecla, SystemState* state) {
     if (IS_KEY_SET(tecla, MK_KB)) { // Volta
-        strcpy((char*)state->valor_pagar, "");  // zera a dívida e o valor inserido
-        valor_inserido_centavos = 0;
+        state->valor_pagar[0] = '\0';    // agora vai apagar a dívida da tela anterior, mas manterá o dinheiro
         System_SetScreen(SCREEN_ESCOLHER_MODALIDADE);
         
-    }
-}
-
-void ProcessCoin_Pagamento(uint8_t centavos, SystemState* state) {
-    valor_inserido_centavos += centavos;
-    
-    uint16_t meta_pagamento = atoi((char*)state->valor_pagar);
-
-    if (valor_inserido_centavos >= meta_pagamento) {
-        DrawMessage("PAGAMENTO ACEITO", 2000, state);
-        valor_inserido_centavos = 0;
-
-        // criando a estrutura da vaga na memória
-        ParkingTicket novo_ticket = {0};
-        strcpy(novo_ticket.plate, (char*)state->text_buffer);
-        novo_ticket.start_time = get_millis();
-        novo_ticket.is_pcd_idoso = state->is_pcd_idoso;
-        novo_ticket.modalidade = state->modalidade_atual;
-
-        // salvando no arduino
-        if (System_AddTicket(novo_ticket)) {
-            System_UpgradeTicket(novo_ticket.plate, state->modalidade_atual);   // verifica quando a vaga vai vencer
-            
-            Comms_SendEstacionamentoRegistrado(novo_ticket.plate, state->modalidade_atual); // manda para o servidor
-        }
-
-        // limpando para o próximo cliente usar o parkmicros
-        state->text_buffer[0] = '\0';
-        state->valor_pagar[0] = '\0';
-
-        System_SetScreen(SCREEN_RELOGIO);   // de volta ao primeiro estado
-
-    } else {
-        char msg_saldo[18] = "INSERIDO: R$";
-        char num_str[6];
-
-        itoa(valor_inserido_centavos / 100, num_str, 10);
-        strcat(msg_saldo, num_str);
-        strcat(msg_saldo, ",");
-
-        uint8_t centavos_restantes = valor_inserido_centavos % 100;
-        itoa(centavos_restantes, num_str, 10);
-
-        if (centavos_restantes == 0) strcat(msg_saldo, "00");
-        else if(centavos_restantes < 10) {
-            strcat(msg_saldo, "0");
-            strcat(msg_saldo, num_str);
-        } else {
-            strcat(msg_saldo, num_str);
-        }
-
-        DrawMessage(msg_saldo, 1500, state);
     }
 }
 
