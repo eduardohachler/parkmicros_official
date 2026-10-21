@@ -10,3 +10,5 @@ void DrawScreen_EscolherModalidade(SystemState* state);
 void DrawScreen_Pagamento(SystemState* state);
 
 void DrawMessage(const char* message, uint32_t duration_ms, SystemState* state);
+
+void DrawScreen_CartaoSenha(SystemState* state);

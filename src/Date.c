@@ -2,6 +2,7 @@
 #include <avr/interrupt.h>
 #include "Date.h"
 #include "System.h"
+#include "Display.h"
 
 
 // ========================================================================

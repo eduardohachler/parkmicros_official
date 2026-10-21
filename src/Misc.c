@@ -10,7 +10,7 @@ const char lista_placas_especiais[5][8] PROGMEM = { // const para não salvar na
 
 char its_a_letter (char c) {
     // 65 - A e 90 - Z          97 - a e 122 - z    EM ASCII
-    if (c >= 65 && c <= 90 || c >= 97 && c <= 122) return 1;   // retorna 1 se for uma letra
+    if ((c >= 65 && c <= 90) || (c >= 97 && c <= 122)) return 1;   // retorna 1 se for uma letra
     else return 0;                                            // retorna 0 caso contrário
 }
 

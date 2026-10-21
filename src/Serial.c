@@ -14,6 +14,8 @@ volatile uint8_t rx_head = 0; // Onde a interrupção ESCREVE
 volatile uint8_t rx_tail = 0; // Onde a sua main LÊ
 
 void Serial_Init(void) {
+    UCSR0A &= ~(1 << U2X0);
+
     UBRR0H = (unsigned char)(UBRR_VALUE >> 8);
     UBRR0L = (unsigned char)UBRR_VALUE;
 

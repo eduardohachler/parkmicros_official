@@ -4,6 +4,7 @@
 #include "Display.h"
 #include "Date.h"
 #include <stdbool.h>
+#include "ProcessKey.h"
 
 void DrawScreen_Relogio(SystemState* state) {
     RTC_DrawDate(state);
@@ -52,4 +53,8 @@ void DrawMessage(const char* message, uint32_t duration_ms, SystemState* state) 
     state->show_message = 1; // Ativa a exibição da mensagem
     state->message_expiration_time = get_millis() + duration_ms; // Define o
     state->first_screen_draw = 1;
+}
+
+void DrawScreen_CartaoSenha(SystemState* state) {
+    DrawGenericInput("SENHA CARTAO", ProcessKey_GetSenhaCartao(), true);    // lembrando do true para asteriscos
 }

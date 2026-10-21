@@ -41,6 +41,7 @@
 #include "Comms.h"
 #include "Serial.h"
 #include <string.h>
+#include "Date.h"
 
 #define MSG_T_NONE '\0'
 #define MSG_T_ESTACIONAMENTO_REGISTRADO 'E'
@@ -48,6 +49,7 @@
 #define MSG_T_IMPR_COMPROVANTE 'I'
 #define MSG_T_RECEB_HORARIO 'H'
 #define MSG_T_RECEB_SITUACAO_VIA 'V'
+#define MSG_T_RECEB_CARTAO 'C'
 
 #define PARKMICROS_TAG 'P'
 #define SERVER_TAG 'S'
@@ -60,12 +62,14 @@ static OnPaymentResult_cb cb_payment = NULL;
 static OnTimeReceived_cb  cb_time = NULL;
 static OnViaStatus_cb     cb_via = NULL;
 static OnSimpleAck_cb     cb_ack = NULL;
+static OnCardInserted_cb  cb_card = NULL;
 
-void Comms_Init(OnPaymentResult_cb pay_cb, OnTimeReceived_cb time_cb, OnViaStatus_cb via_cb, OnSimpleAck_cb ack_cb) {
+void Comms_Init(OnPaymentResult_cb pay_cb, OnTimeReceived_cb time_cb, OnViaStatus_cb via_cb, OnSimpleAck_cb ack_cb, OnCardInserted_cb card_cb) {
     cb_payment = pay_cb;
     cb_time = time_cb;
     cb_via = via_cb;    
     cb_ack = ack_cb;
+    cb_card = card_cb;
     Serial_Init();
 }
 
@@ -98,7 +102,8 @@ bool is_valid_msg_type(char msg_type) {
         (msg_type == MSG_T_REQ_PAG_CARTAO) ||
         (msg_type == MSG_T_IMPR_COMPROVANTE) ||
         (msg_type == MSG_T_RECEB_HORARIO) ||
-        (msg_type == MSG_T_RECEB_SITUACAO_VIA)
+        (msg_type == MSG_T_RECEB_SITUACAO_VIA) ||
+        (msg_type == MSG_T_RECEB_CARTAO)
     );
 }
 
@@ -123,7 +128,7 @@ void clear_status() {
 void Comms_CheckTimeout() {
     // Se a máquina estiver no meio de uma leitura e o silêncio passar de 50ms.
     if (status.is_reading_received || status.received_msg_type != MSG_T_NONE) {
-        if ((get_millis() - tempo_ultimo_byte) > 50) {
+        if ((get_millis() - tempo_ultimo_byte) > 500) {
             clear_status(); // Aborta a leitura corrompida e zera a máquina.
             
             // Opcional: disparar callback de erro aqui.
@@ -187,6 +192,21 @@ void Comms_ReadReceivedChar(char received) {
                     );
                     clear_status();
                 }
+            } 
+            else if (status.received_msg_type == MSG_T_RECEB_CARTAO) {
+                status.read_buffer[status.read_buffer_idx] = received;
+                status.bytes_left--;
+                status.read_buffer_idx++;
+
+                if (status.bytes_left == 0) {
+                    status.read_buffer[6] = '\0';
+
+                    Comms_SendSimpleAck('C');   // responde o PC exigido no protocolo
+                    if (cb_card != NULL) {      // sistema será avisado que o cartao chegou
+                        cb_card(status.read_buffer);
+                    }
+                    clear_status();
+                }
             }
         }
         else if (status.is_card_pay) {
@@ -217,6 +237,9 @@ void Comms_ReadReceivedChar(char received) {
             } else {
                 status.received_msg_type = received;
                 if (received == MSG_T_RECEB_HORARIO) {
+                    status.bytes_left = 6;
+                }
+                else if (received == MSG_T_RECEB_CARTAO) {
                     status.bytes_left = 6;
                 }
             }

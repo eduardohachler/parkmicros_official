@@ -24,17 +24,36 @@ ProcessKey_t current_ProcessKey = NULL;
 void onPaymentResult(char status) {
     if (status == 'S') {
         DrawMessage("PAGAMENTO ACEITO", 2000, &system_state);
-        // Atualizar a vaga no sistema. TO-DO
+        
+        ParkingTicket novo_ticket = {0};
+        strcpy(novo_ticket.plate, (char*)system_state.text_buffer);
+        novo_ticket.start_time = get_millis();
+        novo_ticket.is_pcd_idoso = system_state.is_pcd_idoso;
+        novo_ticket.modalidade = system_state.modalidade_atual;
+
+        if (System_AddTicket(novo_ticket)) {
+            System_UpgradeTicket(novo_ticket.plate, system_state.modalidade_atual);
+            Comms_SendEstacionamentoRegistrado(novo_ticket.plate, system_state.modalidade_atual);
+        }
+
+        system_state.text_buffer[0] = '\0';
+        system_state.valor_pagar[0] = '\0';
+        System_SetScreen(SCREEN_RELOGIO);
+
     } else if (status == 'I') {
         DrawMessage("SALDO INSUFICIENTE", 2000, &system_state);
+        System_SetScreen(SCREEN_PAGAMENTO);
     } else {
         DrawMessage("SENHA INVALIDA", 2000, &system_state);
+        System_SetScreen(SCREEN_PAGAMENTO);
     }
 }
 
 void onTimeReceived(uint8_t dia, uint8_t mes, uint16_t ano, uint8_t hora, uint8_t min) {
     RTC_SetDate(dia, mes, ano, hora, min);
-    Serial_Debug("Debug: Time received.\n");
+    // Serial_Debug("Time received.\n");
+    Comms_SendSimpleAck('H');       // manda a resposta 'PH' de volta ao servidor
+    System_UpdateDisplay();
 }
 
 void onViaStatus(uint8_t via_id, const char* placa) {
@@ -59,6 +78,14 @@ void onCoinInserted(uint8_t coin_value) {
 
 ParkingTicket vagas[MAX_TICKETS] = {0}; // Inicializa todas as vagas como vazias. 50 * 17 bytes = 850 bytes.
 
+// coloquei aqui pois tecnicamente não é um callback
+void onCardInserted(const char* cartao) {
+    if (system_state.current_screen == SCREEN_PAGAMENTO) {  // definitivamente só deve aceitar o cartão na tela de aguardar pagamento
+        ProcessKey_SetCartao(cartao);
+        System_SetScreen(SCREEN_CARTAO_SENHA);
+    }
+}
+
 /*TO-DO*/
 void System_Init() {
     // 1. Descobrir e setar a data atual.
@@ -74,8 +101,11 @@ void System_Init() {
     // 4. Inicializar o teclado.
     Keyboard_Init();
 
+    DDRD &= ~((1 << PD2) | (1 << PD3)); // define o pino PD2 e PD3 como entrada
+    PORTD |= (1 << PD2) | (1 << PD3); // ativa o pull-up interno para os pinos PD2 e PD3
+
     // 5. Inicializar módulo de comunicação (inicia módulo serial junto).
-    Comms_Init(onPaymentResult, onTimeReceived, onViaStatus, onSimpleAck);
+    Comms_Init(onPaymentResult, onTimeReceived, onViaStatus, onSimpleAck, onCardInserted);
 
     // 6. Inicializar o estado do sistema.
     System_SetScreen(SCREEN_RELOGIO);
@@ -168,15 +198,16 @@ void System_DrawScreen(uint32_t current_time) {
         if (system_state.message_expiration_time <= current_time) {
             system_state.show_message = 0; // Desativa a exibição da mensagem
             system_state.update_display = 1; // Atualiza a tela para voltar ao estado anterior
+            
+            system_state.first_screen_draw = 1; 
         }
     }
     if (system_state.update_display && !system_state.show_message) {
         system_state.update_display = 0; // Limpa a flag após atualizar
         current_DrawScreen(&system_state);
-        system_state.first_screen_draw = 0;
+        
+        system_state.first_screen_draw = 0;     // flag será apagada somente após desenhar na tela
     }
-
-    
 }
 
 void System_ProcessKey(unsigned int tecla) {
@@ -187,6 +218,8 @@ void System_ProcessKey(unsigned int tecla) {
 }
 
 void System_SetScreen(Screen screen) {
+    system_state.current_screen = screen;
+    
     switch (screen) {
         case SCREEN_RELOGIO: 
             current_ProcessKey = ProcessKey_Relogio; 
@@ -205,12 +238,17 @@ void System_SetScreen(Screen screen) {
             current_DrawScreen = DrawScreen_Pagamento;
             break;
         
-        // case SCREEN_CARTAO_SENHA: ProcessKey_CartaoSenha(teclas); break;
+        case SCREEN_CARTAO_SENHA: 
+            current_ProcessKey = ProcessKey_CartaoSenha;
+            current_DrawScreen = DrawScreen_CartaoSenha; 
+            break;
         // case SCREEN_ADMIN_SENHA: 
         //     current_ProcessKey = ProcessKey_AdminSenha; 
         //     current_DrawScreen = DrawScreen_AdminSenha;
         //     break;
         // case SCREEN_ADMIN_MENU: ProcessKey_AdminMenu(teclas); break;
+        default:
+            break;
         
     }
 
@@ -234,4 +272,30 @@ void System_UpdateDisplay() {
 
 void System_UpdateTime(uint32_t current_time) {
     system_state.current_time = current_time;
+}
+
+void System_CheckCoins(void) {
+    if (system_state.current_screen != SCREEN_PAGAMENTO) return;
+
+    static uint8_t estado_anterior_m1 = 1;
+    static uint8_t estado_anterior_m2 = 1;
+    static uint32_t tempo_ultimo_toque = 0;
+
+    uint32_t tempo_atual = get_millis();
+
+    if (tempo_atual - tempo_ultimo_toque > 50) {
+        uint8_t leitura_m1 = (PIND & (1 << PD2)) ? 1 : 0; // Leitura do pino PD2 (100 centavos)
+        uint8_t leitura_m2 = (PIND & (1 << PD3)) ? 1 : 0; // Leitura do pino PD3 (50 centavos)
+
+        if (leitura_m1 == 0 && estado_anterior_m1 == 1) {       // Leitura da moeda 1 Real
+            ProcessCoin_Pagamento(100, &system_state);
+        }
+    
+        if (leitura_m2 == 0 && estado_anterior_m2 == 1) {       // Leitura da moeda 50 centavos
+            ProcessCoin_Pagamento(50, &system_state);
+        }
+        estado_anterior_m1 = leitura_m1;
+        estado_anterior_m2 = leitura_m2;
+        tempo_ultimo_toque = tempo_atual;
+    }
 }

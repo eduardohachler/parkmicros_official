@@ -4,6 +4,8 @@
 #include "Keyboard.h"
 #include "System.h"
 #include "Display.h"
+#include "Serial.h"
+#include "Comms.h"
 
 int main() {
     System_Init();
@@ -36,7 +38,8 @@ int main() {
                 System_ProcessKey(teclas);
 
                 flag_key_pressed = 0; // Limpa a flag
-            }
+            } 
+            System_CheckCoins();
         }
 
         // ----------------------------------------------------
