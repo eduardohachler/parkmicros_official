@@ -62,7 +62,17 @@ void onViaStatus(uint8_t via_id, const char* placa) {
 }
 
 void onSimpleAck(char status) {
+    Serial_Debug("Received confirmation. Status: %c\n", status);
+}
 
+// ----------------------------------------------------------
+
+// ----------------------------------------------------------
+// Callback de entrada de moedas.
+// ----------------------------------------------------------
+
+void onCoinInserted(uint8_t coin_value) {
+    
 }
 
 // ----------------------------------------------------------
@@ -189,8 +199,8 @@ void System_DrawScreen(uint32_t current_time) {
         if (system_state.message_expiration_time <= current_time) {
             system_state.show_message = 0; // Desativa a exibição da mensagem
             system_state.update_display = 1; // Atualiza a tela para voltar ao estado anterior
-
-            system_state.first_screen_draw = 1;     // para não sobrescrever os pop-ups
+            
+            system_state.first_screen_draw = 1; 
         }
     }
     if (system_state.update_display && !system_state.show_message) {
