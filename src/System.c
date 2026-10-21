@@ -34,7 +34,7 @@ void onPaymentResult(char status) {
 
 void onTimeReceived(uint8_t dia, uint8_t mes, uint16_t ano, uint8_t hora, uint8_t min) {
     RTC_SetDate(dia, mes, ano, hora, min);
-    Serial_Debug("Time received.\n");
+    Serial_Debug("Debug: Time received.\n");
 }
 
 void onViaStatus(uint8_t via_id, const char* placa) {
@@ -42,7 +42,17 @@ void onViaStatus(uint8_t via_id, const char* placa) {
 }
 
 void onSimpleAck(char status) {
+    Serial_Debug("Received confirmation. Status: %c\n", status);
+}
 
+// ----------------------------------------------------------
+
+// ----------------------------------------------------------
+// Callback de entrada de moedas.
+// ----------------------------------------------------------
+
+void onCoinInserted(uint8_t coin_value) {
+    
 }
 
 // ----------------------------------------------------------
@@ -158,16 +168,15 @@ void System_DrawScreen(uint32_t current_time) {
         if (system_state.message_expiration_time <= current_time) {
             system_state.show_message = 0; // Desativa a exibição da mensagem
             system_state.update_display = 1; // Atualiza a tela para voltar ao estado anterior
-
         }
     }
     if (system_state.update_display && !system_state.show_message) {
         system_state.update_display = 0; // Limpa a flag após atualizar
         current_DrawScreen(&system_state);
-        
+        system_state.first_screen_draw = 0;
     }
 
-    system_state.first_screen_draw = 0;
+    
 }
 
 void System_ProcessKey(unsigned int tecla) {
