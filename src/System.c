@@ -24,11 +24,28 @@ ProcessKey_t current_ProcessKey = NULL;
 void onPaymentResult(char status) {
     if (status == 'S') {
         DrawMessage("PAGAMENTO ACEITO", 2000, &system_state);
-        // Atualizar a vaga no sistema. TO-DO
+        
+        ParkingTicket novo_ticket = {0};
+        strcpy(novo_ticket.plate, (char*)system_state.text_buffer);
+        novo_ticket.start_time = get_millis();
+        novo_ticket.is_pcd_idoso = system_state.is_pcd_idoso;
+        novo_ticket.modalidade = system_state.modalidade_atual;
+
+        if (System_AddTicket(novo_ticket)) {
+            System_UpgradeTicket(novo_ticket.plate, system_state.modalidade_atual);
+            Comms_SendEstacionamentoRegistrado(novo_ticket.plate, system_state.modalidade_atual);
+        }
+
+        system_state.text_buffer[0] = '\0';
+        system_state.valor_pagar[0] = '\0';
+        System_SetScreen(SCREEN_RELOGIO);
+
     } else if (status == 'I') {
         DrawMessage("SALDO INSUFICIENTE", 2000, &system_state);
+        System_SetScreen(SCREEN_PAGAMENTO);
     } else {
         DrawMessage("SENHA INVALIDA", 2000, &system_state);
+        System_SetScreen(SCREEN_PAGAMENTO);
     }
 }
 
@@ -51,6 +68,14 @@ void onSimpleAck(char status) {
 
 ParkingTicket vagas[MAX_TICKETS] = {0}; // Inicializa todas as vagas como vazias. 50 * 17 bytes = 850 bytes.
 
+// coloquei aqui pois tecnicamente não é um callback
+void onCardInserted(const char* cartao) {
+    if (system_state.current_screen == SCREEN_PAGAMENTO) {  // definitivamente só deve aceitar o cartão na tela de aguardar pagamento
+        ProcessKey_SetCartao(cartao);
+        System_SetScreen(SCREEN_CARTAO_SENHA);
+    }
+}
+
 /*TO-DO*/
 void System_Init() {
     // 1. Descobrir e setar a data atual.
@@ -70,7 +95,7 @@ void System_Init() {
     PORTD |= (1 << PD2) | (1 << PD3); // ativa o pull-up interno para os pinos PD2 e PD3
 
     // 5. Inicializar módulo de comunicação (inicia módulo serial junto).
-    Comms_Init(onPaymentResult, onTimeReceived, onViaStatus, onSimpleAck);
+    Comms_Init(onPaymentResult, onTimeReceived, onViaStatus, onSimpleAck, onCardInserted);
 
     // 6. Inicializar o estado do sistema.
     System_SetScreen(SCREEN_RELOGIO);
@@ -203,12 +228,17 @@ void System_SetScreen(Screen screen) {
             current_DrawScreen = DrawScreen_Pagamento;
             break;
         
-        // case SCREEN_CARTAO_SENHA: ProcessKey_CartaoSenha(teclas); break;
+        case SCREEN_CARTAO_SENHA: 
+            current_ProcessKey = ProcessKey_CartaoSenha;
+            current_DrawScreen = DrawScreen_CartaoSenha; 
+            break;
         // case SCREEN_ADMIN_SENHA: 
         //     current_ProcessKey = ProcessKey_AdminSenha; 
         //     current_DrawScreen = DrawScreen_AdminSenha;
         //     break;
         // case SCREEN_ADMIN_MENU: ProcessKey_AdminMenu(teclas); break;
+        default:
+            break;
         
     }
 

@@ -36,6 +36,11 @@ typedef void (*OnViaStatus_cb)(uint8_t via_id, const char* placa);
  */
 typedef void (*OnSimpleAck_cb)(char status);
 
+/**
+ * @brief Callback acionado quando o servidor avisa que um cartão foi inserido.
+ * @param cartao String contendo os 6 dígitos do cartão.
+ */
+typedef void (*OnCardInserted_cb)(const char* cartao);
 
 // ========================================================================
 // FUNÇÕES DO MÓDULO DE COMUNICAÇÃO
@@ -51,7 +56,8 @@ typedef void (*OnSimpleAck_cb)(char status);
 void Comms_Init(OnPaymentResult_cb pay_cb, 
                 OnTimeReceived_cb time_cb, 
                 OnViaStatus_cb via_cb,
-                OnSimpleAck_cb ack_cb);
+                OnSimpleAck_cb ack_cb,
+                OnCardInserted_cb card_cb);
 
 /**
  * @brief Previne o travamento da máquina de estados (Framing Error).
