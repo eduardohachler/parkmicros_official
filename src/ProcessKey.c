@@ -99,10 +99,11 @@ void ProcessKey_EscolherModalidade (unsigned int tecla, SystemState* state) {
         }
     }
     else if (IS_KEY_SET(tecla, MK_K3)) {        // tecla 3, para até 1H30 (normal) ou 2H (idoso)
-        state->modalidade_atual = 2; // código 2 - 1h30min
         if (state->is_pcd_idoso) {
+            state->modalidade_atual = 3; // código 3 - 2h
             strcpy((char*)state->valor_pagar, "350");
         } else {
+            state->modalidade_atual = 2; // código 2 - 1h30min
             strcpy((char*)state->valor_pagar, "450");
         }
     }
@@ -119,7 +120,11 @@ void ProcessKey_EscolherModalidade (unsigned int tecla, SystemState* state) {
     }
 
     if (state->valor_pagar[0] != '\0') {
-        System_SetScreen(SCREEN_PAGAMENTO);
+        if (strcmp((char*)state->valor_pagar, "0") == 0) {
+            System_ProcessCoins(0);
+        } else {
+            System_SetScreen(SCREEN_PAGAMENTO);
+        }
     }
 }
 

@@ -275,7 +275,7 @@ void System_UpdateTime(uint32_t current_time) {
     system_state.current_time = current_time;
 }
 
-void System_ProcessCoin(uint8_t centavos) {     // aqui podemos receber de 8 bits, pois será ou 100 ou 50 centavos
+void System_ProcessCoins(uint8_t centavos) {     // aqui podemos receber de 8 bits, pois será ou 100 ou 50 centavos
     system_state.valor_inserido += centavos;
     uint16_t meta_pagamento = atoi((char*)system_state.valor_pagar);
 
@@ -328,8 +328,8 @@ void System_CheckCoins(void) {
         uint8_t leitura_m1 = (PIND & (1 << PD2)) ? 1 : 0; 
         uint8_t leitura_m2 = (PIND & (1 << PD3)) ? 1 : 0;    
         
-        if (leitura_m1 == 0 && estado_anterior_m1 == 1) System_ProcessCoin(100);
-        if (leitura_m2 == 0 && estado_anterior_m2 == 1) System_ProcessCoin(50);
+        if (leitura_m1 == 0 && estado_anterior_m1 == 1) System_ProcessCoins(100);
+        if (leitura_m2 == 0 && estado_anterior_m2 == 1) System_ProcessCoins(50);
     
         estado_anterior_m1 = leitura_m1;
         estado_anterior_m2 = leitura_m2;
