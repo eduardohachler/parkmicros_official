@@ -102,6 +102,8 @@ void RTC_SetDate(uint8_t dia, uint8_t mes, uint16_t ano, uint8_t hora, uint8_t m
     rtc_minutos = min;
     rtc_segundos = 0; // Sincroniza o arranque do minuto
     
+    system_state.dia_semana = Date_GetDayOfWeek(dia, mes, ano);
+
     update_layer = RTC_ANO;
 
     // 2. Volta a ligar as interrupções
@@ -145,6 +147,8 @@ ISR(TIMER2_OVF_vect) {
                     rtc_horas = 0;
                     rtc_dia++;
                     update_layer = RTC_DIA;
+
+                    system_state.dia_semana = Date_GetDayOfWeek(rtc_dia, rtc_mes, rtc_ano);
 
                     // Descobre quantos dias tem o mês atual
                     uint8_t dias_neste_mes = 31; // A maioria tem 31
@@ -240,3 +244,29 @@ void RTC_DrawDate(SystemState* state) {
     update_layer = 0;
 }
 
+uint8_t Date_GetDayOfWeek(uint8_t dia, uint8_t mes, uint16_t ano) {
+    uint16_t dias_totais = 0;
+    const uint8_t dias_por_mes[] = {31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31};
+
+    for (uint16_t y = 2000; y < ano; y++) {
+        dias_totais += 365;
+
+        if ((y % 4 == 0 && y % 100 != 0) || (y % 400 == 0)) {
+            dias_totais += 1;
+        }
+    }
+
+    for (uint8_t m = 1; m < mes; m++) {
+        dias_totais += dias_por_mes[m-1];
+
+        if (m == 2) {
+            if ((ano % 4 == 0 && ano % 100 != 0) || (ano % 400 == 0)) {
+                dias_totais += 1;
+            }
+        }
+    }
+    // soma os dias do mês atual, com um -1 pois 01/01/2000 é o "dia 0"
+    dias_totais += (dia - 1);
+
+    return (dias_totais + 6) % 7;   // domingo = 0, segunda = 1. ...
+}

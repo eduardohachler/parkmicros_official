@@ -173,6 +173,7 @@ void Comms_ReadReceivedChar(char received) {
 
                     if (status.bytes_left == 0) {
                         // Terminou de receber todas as placas.
+                        Comms_SendSimpleAck('V');
                         clear_status();
                     }
                 }

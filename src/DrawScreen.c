@@ -98,3 +98,16 @@ void DrawMessage2Lines(const char* msg1, const char* msg2, uint32_t duration_ms,
 void DrawScreen_CartaoSenha(SystemState* state) {
     DrawGenericInput("SENHA CARTAO", ProcessKey_GetSenhaCartao(), true);    // lembrando do true para asteriscos
 }
+
+void DrawScreen_AdminMenu(SystemState* state) {
+    clear_display();
+    display_set_cursor_position(1, 0);
+    display_send_text("1)HORA 2)MULTAS");
+
+    display_set_cursor_position(2, 0);
+    display_send_text("3)FERIADO B)SAIR");
+}
+
+void DrawScreen_AdminHora(SystemState* state) {
+    DrawGenericInput("DDMMAAHHMM", (char*)state->text_buffer, false);
+}

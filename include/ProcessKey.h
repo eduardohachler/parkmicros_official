@@ -11,4 +11,7 @@ void ProcessKey_EscolherModalidade(unsigned int tecla, SystemState* state);
 void ProcessKey_Pagamento(unsigned int tecla, SystemState* state);
 void ProcessKey_CartaoSenha(unsigned int tecla, SystemState* state);
 void ProcessKey_SetCartao(const char* cartao);
+void ProcessKey_AdminMenu(unsigned int tecla, SystemState* state);
+void ProcessKey_AdminSenha(unsigned int tecla, SystemState* state);
+void ProcessKey_AdminHora(unsigned int tecla, SystemState* state);
 char* ProcessKey_GetSenhaCartao();

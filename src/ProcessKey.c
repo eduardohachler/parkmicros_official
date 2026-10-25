@@ -41,6 +41,13 @@ void ProcessKey_Relogio(unsigned int tecla, SystemState* state) {
 
 void ProcessKey_DigitarPlaca(unsigned int tecla, SystemState* system_state) {     // função para digitar a placa e avaliar se ela é verídica
     if (IS_KEY_SET(tecla, MK_KA)) { // Confirma
+        // interceptação para ver se é adm
+        if (strcmp((char*)system_state->text_buffer, "ADMPARK") == 0) {
+            system_state->text_buffer[0] = '\0';
+            System_SetScreen(SCREEN_ADMIN_SENHA);
+            return;
+        }
+        
         if (strlen((char*)system_state->text_buffer) == 7) {
             // Lógica de validação
             if (plate_validation((char*)system_state->text_buffer)) {
@@ -80,20 +87,33 @@ void ProcessKey_DigitarPlaca(unsigned int tecla, SystemState* system_state) {   
 
 void ProcessKey_EscolherModalidade (unsigned int tecla, SystemState* state) { 
     if (IS_KEY_SET(tecla, MK_KB)) { // Volta
-        System_SetScreen(SCREEN_DIGITAR_PLACA);
+        System_SetScreen(SCREEN_DIGITAR_PLACA); return; 
     }
-    else if (IS_KEY_SET(tecla, MK_K1)) {     // tecla 1, para até 30 min
+
+    if (state->dia_semana == 0) {       // domingos ou feriados grátis
+        strcpy((char*)state->valor_pagar, "0");
+        state->modalidade_atual = 4;    // nesses casos deixaremos ilimitado
+        System_ProcessCoins(0);
+        return;
+    }
+
+    // para os dias da semana, de segunda a sexta (dias 1 a 5), e sábados sendo o dia 6
+    if (IS_KEY_SET(tecla, MK_K1)) {     // tecla 1, para até 30 min
         state->modalidade_atual = 0; // código 0 - 30 min
         if (state->is_pcd_idoso) {
             strcpy((char*)state->valor_pagar, "0"); // estacionamento gratuito para idosos / pcd
+        } else if (state->dia_semana == 6) {
+            strcpy((char*)state->valor_pagar, "150"); // caso do sábado
         } else {
-            strcpy((char*)state->valor_pagar, "200"); // 30 minutos
+            strcpy((char*)state->valor_pagar, "250"); // 30 minutos em dia de semana
         }
     }
     else if (IS_KEY_SET(tecla, MK_K2)) {        // tecla 2, para até 1H
         state->modalidade_atual = 1; // código 1 - 1 h
         if (state->is_pcd_idoso) {
             strcpy((char*)state->valor_pagar, "200");
+        } else if (state->dia_semana == 6) {
+            strcpy((char*)state->valor_pagar, "250");
         } else {
             strcpy((char*)state->valor_pagar, "350");
         }
@@ -104,7 +124,11 @@ void ProcessKey_EscolherModalidade (unsigned int tecla, SystemState* state) {
             strcpy((char*)state->valor_pagar, "350");
         } else {
             state->modalidade_atual = 2; // código 2 - 1h30min
-            strcpy((char*)state->valor_pagar, "450");
+            if (state->dia_semana == 6) {
+                strcpy((char*)state->valor_pagar, "400");
+            } else {
+                strcpy((char*)state->valor_pagar, "450");
+            }
         }
     }
     else if (IS_KEY_SET(tecla, MK_K4)) {        // tecla 4, para até 2H ou ilimitado idoso
@@ -113,7 +137,11 @@ void ProcessKey_EscolherModalidade (unsigned int tecla, SystemState* state) {
             strcpy((char*)state->valor_pagar, "450");
         } else {
             state->modalidade_atual = 3; // código 3 - 2 horas
-            strcpy((char*)state->valor_pagar, "600");
+            if (state->dia_semana == 6) {
+                strcpy((char*)state->valor_pagar, "400");   // sábados
+            } else {
+                strcpy((char*)state->valor_pagar, "600");   // dias semana
+            }
         }
     } else {
         return; // Botão inválido apertado
@@ -154,7 +182,47 @@ void ProcessKey_AdminSenha (unsigned int tecla, SystemState* state) {
             state->text_buffer[0] = '\0';       // Limpar o buffer de texto
         }
     } else {
-        System_UpdateDisplay();
+        state->update_display = 1;
+    }
+}
+
+void ProcessKey_AdminMenu(unsigned int tecla, SystemState* state) {
+    if (IS_KEY_SET(tecla, MK_KB)) {     //opção para voltar (B)
+        System_SetScreen(SCREEN_RELOGIO);
+    }
+    else if (IS_KEY_SET(tecla, MK_K1)){
+        state->text_buffer[0] = '\0';
+        System_SetScreen(SCREEN_ADMIN_HORA);
+    }
+}
+
+void ProcessKey_AdminHora(unsigned int tecla, SystemState* state) {
+    InputResult res = ProcessNumericInput(tecla, (char*)state->text_buffer, 10);
+
+    if (res == INPUT_CANCELLED) {
+        System_SetScreen(SCREEN_ADMIN_MENU);
+        state->text_buffer[0] = '\0';
+    } else if (res == INPUT_CONFIRMED) {
+        if (strlen((char*)state->text_buffer) == 10) {
+            char buf[3];
+            // para separar os dados 
+            strncpy(buf, (char*)&state->text_buffer[0], 2); buf[2] = '\0'; uint8_t dia = atoi(buf);
+            strncpy(buf, (char*)&state->text_buffer[2], 2); buf[2] = '\0'; uint8_t mes = atoi(buf);
+            strncpy(buf, (char*)&state->text_buffer[4], 2); buf[2] = '\0'; uint16_t ano = 2000 + atoi(buf);
+            strncpy(buf, (char*)&state->text_buffer[6], 2); buf[2] = '\0'; uint8_t hora = atoi(buf);
+            strncpy(buf, (char*)&state->text_buffer[8], 2); buf[2] = '\0'; uint8_t min = atoi(buf);
+
+            RTC_SetDate(dia, mes, ano, hora, min);
+
+            DrawMessage("HORA ATUALIZADA", 2000, state);
+            System_SetScreen(SCREEN_ADMIN_MENU);
+            state->text_buffer[0] = '\0';
+        } else {
+            DrawMessage("FALTAM NUMEROS", 2000, state);
+        }
+        
+    } else {
+        state->update_display = 1;
     }
 }
 
