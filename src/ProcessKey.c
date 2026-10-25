@@ -35,6 +35,8 @@
 
 extern const char lista_placas_especiais[5][8];
 
+extern volatile uint8_t rtc_dia, rtc_mes;
+
 void ProcessKey_Relogio(unsigned int tecla, SystemState* state) {
     System_SetScreen(SCREEN_DIGITAR_PLACA);
 }
@@ -90,7 +92,7 @@ void ProcessKey_EscolherModalidade (unsigned int tecla, SystemState* state) {
         System_SetScreen(SCREEN_DIGITAR_PLACA); return; 
     }
 
-    if (state->dia_semana == 0) {       // domingos ou feriados grátis
+    if (state->dia_semana == 0 || (rtc_dia == feriado_dia && rtc_mes == feriado_mes)) {       // domingos ou feriados grátis
         strcpy((char*)state->valor_pagar, "0");
         state->modalidade_atual = 4;    // nesses casos deixaremos ilimitado
         System_ProcessCoins(0);
@@ -190,9 +192,15 @@ void ProcessKey_AdminMenu(unsigned int tecla, SystemState* state) {
     if (IS_KEY_SET(tecla, MK_KB)) {     //opção para voltar (B)
         System_SetScreen(SCREEN_RELOGIO);
     }
-    else if (IS_KEY_SET(tecla, MK_K1)){
+    else if (IS_KEY_SET(tecla, MK_K1)){ // 1 Hora
         state->text_buffer[0] = '\0';
         System_SetScreen(SCREEN_ADMIN_HORA);
+    }
+    else if (IS_KEY_SET(tecla, MK_K2)) {
+        System_SetScreen(SCREEN_ADMIN_MULTAS);
+    }
+    else if (IS_KEY_SET(tecla, MK_K3)) {
+        System_SetScreen(SCREEN_ADMIN_FERIADO);
     }
 }
 
@@ -221,6 +229,31 @@ void ProcessKey_AdminHora(unsigned int tecla, SystemState* state) {
             DrawMessage("FALTAM NUMEROS", 2000, state);
         }
         
+    } else {
+        state->update_display = 1;
+    }
+}
+
+void ProcessKey_AdminMultas(unsigned int tecla, SystemState* state) {
+    if (IS_KEY_SET(tecla, MK_KB)){
+        System_SetScreen(SCREEN_ADMIN_MENU);
+    }
+}
+
+void ProcessKey_AdminFeriado(unsigned int tecla, SystemState* state) {
+    InputResult res = ProcessNumericInput(tecla, (char*)state->text_buffer, 4);
+
+    if (res == INPUT_CANCELLED) {
+        System_SetScreen(SCREEN_ADMIN_MENU);
+    } else if (res == INPUT_CONFIRMED) {
+        if (strlen((char*)state->text_buffer) == 4) {
+            char buf[3];
+            strncpy(buf, (char*)&state->text_buffer[0], 2); buf[2] = '\0'; feriado_dia = atoi(buf);
+            strncpy(buf, (char*)&state->text_buffer[2], 2); buf[2] = '\0'; feriado_mes = atoi(buf);
+
+            DrawMessage("FERIADO SALVO", 2000, state);
+            System_SetScreen(SCREEN_ADMIN_MENU);
+        }
     } else {
         state->update_display = 1;
     }

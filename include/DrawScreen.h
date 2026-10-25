@@ -20,3 +20,7 @@ void DrawScreen_AdminMenu(SystemState* state);
 void DrawScreen_AdminSenha(SystemState* state);
 
 void DrawScreen_AdminHora(SystemState* state);
+
+void DrawScreen_AdminMultas(SystemState* state);
+
+void DrawScreen_AdminFeriado(SystemState* state);

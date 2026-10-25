@@ -13,6 +13,9 @@
 SystemState system_state = {0};
 uint32_t ultimo_tempo_onda = 0;
 
+uint8_t feriado_dia = 0;    // variáveis para os feriados
+uint8_t feriado_mes = 0;
+
 typedef void (*DrawScreen_t)(SystemState*);
 typedef void (*ProcessKey_t)(unsigned int, SystemState*);
 
@@ -297,6 +300,15 @@ void System_SetScreen(Screen screen) {
         case SCREEN_ADMIN_HORA:
             current_ProcessKey = ProcessKey_AdminHora;
             current_DrawScreen = DrawScreen_AdminHora;
+            break;
+        case SCREEN_ADMIN_MULTAS:
+            current_ProcessKey = ProcessKey_AdminMultas;
+            current_DrawScreen = DrawScreen_AdminMultas;
+            break;
+        case SCREEN_ADMIN_FERIADO:
+            current_ProcessKey = ProcessKey_AdminFeriado;
+            current_DrawScreen = DrawScreen_AdminFeriado;
+            break;
         default:
             break;
     }

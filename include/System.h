@@ -18,7 +18,9 @@ typedef enum {
     SCREEN_CARTAO_SENHA,
     SCREEN_ADMIN_SENHA,
     SCREEN_ADMIN_MENU,
-    SCREEN_ADMIN_HORA
+    SCREEN_ADMIN_HORA,
+    SCREEN_ADMIN_MULTAS,
+    SCREEN_ADMIN_FERIADO
 } Screen;
 
 typedef struct {
@@ -48,6 +50,9 @@ typedef struct {
 } ParkingTicket;
 
 extern SystemState system_state;
+
+extern uint8_t feriado_dia;
+extern uint8_t feriado_mes;
 
 // ========================================================================
 // GERENCIAMENTO DO SISTEMA E VAGAS

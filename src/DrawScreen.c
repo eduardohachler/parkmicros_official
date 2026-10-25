@@ -7,6 +7,8 @@
 #include "ProcessKey.h"
 #include <stdlib.h>
 
+extern ParkingTicket vagas[];
+
 void DrawScreen_Relogio(SystemState* state) {
     RTC_DrawDate(state);
     state->update_display = 1;
@@ -110,4 +112,28 @@ void DrawScreen_AdminMenu(SystemState* state) {
 
 void DrawScreen_AdminHora(SystemState* state) {
     DrawGenericInput("DDMMAAHHMM", (char*)state->text_buffer, false);
+}
+
+void DrawScreen_AdminMultas(SystemState* state) {
+    clear_display();
+    display_set_cursor_position(1, 0);
+    display_send_text("CARROS VENCIDOS:");
+    display_set_cursor_position(2, 0);
+
+    uint8_t encontrado = 0;
+    for (uint8_t i = 0; i < 50; i++) {
+        if (vagas[i].plate[0] != '\0' && vagas[i].irregular == 1) {
+            display_send_text(vagas[i].plate);
+            encontrado = 1;
+            break;      // a lógica aqui é de mostrar apenas o primeiro encontrado
+        }
+    }
+
+    if (!encontrado) {
+        display_send_text("NENHUM CARRO");
+    }
+}
+
+void DrawScreen_AdminFeriado(SystemState* state) {
+    DrawGenericInput("FERIADO (DDMM)", (char*)state->text_buffer, false);
 }
