@@ -6,11 +6,15 @@
 #include "ProcessKey.h"
 #include "DrawScreen.h"
 #include "Serial.h"
+#include <stdlib.h>
 
 #define MAX_TICKETS 50
 
 SystemState system_state = {0};
 uint32_t ultimo_tempo_onda = 0;
+
+uint8_t feriado_dia = 0;    // variáveis para os feriados
+uint8_t feriado_mes = 0;
 
 typedef void (*DrawScreen_t)(SystemState*);
 typedef void (*ProcessKey_t)(unsigned int, SystemState*);
@@ -18,9 +22,24 @@ typedef void (*ProcessKey_t)(unsigned int, SystemState*);
 DrawScreen_t current_DrawScreen = NULL;
 ProcessKey_t current_ProcessKey = NULL;
 
+ParkingTicket vagas[MAX_TICKETS] = {0}; // Inicializa todas as vagas como vazias. 50 * 17 bytes = 850 bytes.
+
 // ----------------------------------------------------------
 // Callbacks de recebimento de mensagens pela porta serial.
 // ----------------------------------------------------------
+void System_ImprimirComprovante(const char* placa, uint8_t modalidade) {
+    char recibo[64] = "PARKMICROS\r\nPlaca: ";
+    strcat(recibo, placa);
+
+    strcat(recibo, "\r\nMod: ");
+    char mod_str[2];
+    itoa(modalidade, mod_str, 10);
+    strcat(recibo, mod_str);
+    strcat(recibo, "\r\nBom passeio!");
+
+    Comms_SendImprComprovante(recibo);
+}
+
 void onPaymentResult(char status) {
     if (status == 'S') {
         DrawMessage("PAGAMENTO ACEITO", 2000, &system_state);
@@ -34,6 +53,8 @@ void onPaymentResult(char status) {
         if (System_AddTicket(novo_ticket)) {
             System_UpgradeTicket(novo_ticket.plate, system_state.modalidade_atual);
             Comms_SendEstacionamentoRegistrado(novo_ticket.plate, system_state.modalidade_atual);
+        
+            System_ImprimirComprovante(novo_ticket.plate, system_state.modalidade_atual);
         }
 
         system_state.text_buffer[0] = '\0';
@@ -57,11 +78,42 @@ void onTimeReceived(uint8_t dia, uint8_t mes, uint16_t ano, uint8_t hora, uint8_
 }
 
 void onViaStatus(uint8_t via_id, const char* placa) {
+    uint32_t current_time = get_millis();
+    uint8_t encontrou_placa = 0;        // flag para placas encontradas
+    uint8_t irregular = 0;              // flag para placas irregulares (expiradas)
 
+    for (uint8_t i = 0; i < MAX_TICKETS; i++) {
+        if (vagas[i].plate[0] == '\0') continue;    // vai pular as vagas vazias
+
+        if (strcmp(vagas[i].plate, placa) == 0) {
+            encontrou_placa = 1;
+
+            if (current_time >= (vagas[i].expiration_time + 180000)) {      // verificação do tempo, com 3 minutos extras
+                irregular = 1;
+            }
+            break;
+        }
+    }
+
+    if (!encontrou_placa || irregular) {    // caso não foi pago, ou tempo expirado
+        system_state.alarm_active = 1;  // liga o tal do "alarme"
+        PORTB |= (1 << PB5);
+
+        if (!system_state.show_message) {
+            DrawMessage2Lines("CARRO IRREGULAR",placa, 5000, &system_state);
+        }
+    }
 }
 
 void onSimpleAck(char status) {
     Serial_Debug("Received confirmation. Status: %c\n", status);
+}
+
+void onCardInserted(const char* cartao) {
+    if (system_state.current_screen == SCREEN_PAGAMENTO) {  // definitivamente só deve aceitar o cartão na tela de aguardar pagamento
+        ProcessKey_SetCartao(cartao);
+        System_SetScreen(SCREEN_CARTAO_SENHA);
+    }
 }
 
 // ----------------------------------------------------------
@@ -75,16 +127,6 @@ void onCoinInserted(uint8_t coin_value) {
 }
 
 // ----------------------------------------------------------
-
-ParkingTicket vagas[MAX_TICKETS] = {0}; // Inicializa todas as vagas como vazias. 50 * 17 bytes = 850 bytes.
-
-// coloquei aqui pois tecnicamente não é um callback
-void onCardInserted(const char* cartao) {
-    if (system_state.current_screen == SCREEN_PAGAMENTO) {  // definitivamente só deve aceitar o cartão na tela de aguardar pagamento
-        ProcessKey_SetCartao(cartao);
-        System_SetScreen(SCREEN_CARTAO_SENHA);
-    }
-}
 
 /*TO-DO*/
 void System_Init() {
@@ -103,6 +145,7 @@ void System_Init() {
 
     DDRD &= ~((1 << PD2) | (1 << PD3)); // define o pino PD2 e PD3 como entrada
     PORTD |= (1 << PD2) | (1 << PD3); // ativa o pull-up interno para os pinos PD2 e PD3
+    DDRB |= (1 << PB5);  // configura para saída o D13
 
     // 5. Inicializar módulo de comunicação (inicia módulo serial junto).
     Comms_Init(onPaymentResult, onTimeReceived, onViaStatus, onSimpleAck, onCardInserted);
@@ -149,7 +192,12 @@ void System_VerifyIrregularities() {
         }
     }
 
-    system_state.alarm_active = any_irregular;
+    if (any_irregular) {
+        system_state.alarm_active = 1;
+    } else if (!system_state.show_message) {
+        system_state.alarm_active = 0;
+        PORTB &= ~(1 << PB5);
+    }
 }
 
 void System_UpgradeTicket(const char* plate, uint8_t new_modality) {
@@ -237,19 +285,32 @@ void System_SetScreen(Screen screen) {
             current_ProcessKey = ProcessKey_Pagamento; 
             current_DrawScreen = DrawScreen_Pagamento;
             break;
-        
         case SCREEN_CARTAO_SENHA: 
             current_ProcessKey = ProcessKey_CartaoSenha;
             current_DrawScreen = DrawScreen_CartaoSenha; 
             break;
-        // case SCREEN_ADMIN_SENHA: 
-        //     current_ProcessKey = ProcessKey_AdminSenha; 
-        //     current_DrawScreen = DrawScreen_AdminSenha;
-        //     break;
-        // case SCREEN_ADMIN_MENU: ProcessKey_AdminMenu(teclas); break;
+        case SCREEN_ADMIN_SENHA: 
+            current_ProcessKey = ProcessKey_AdminSenha; 
+            current_DrawScreen = DrawScreen_AdminSenha;
+             break;
+        case SCREEN_ADMIN_MENU: 
+            current_ProcessKey = ProcessKey_AdminMenu; 
+            current_DrawScreen = DrawScreen_AdminMenu;
+            break;
+        case SCREEN_ADMIN_HORA:
+            current_ProcessKey = ProcessKey_AdminHora;
+            current_DrawScreen = DrawScreen_AdminHora;
+            break;
+        case SCREEN_ADMIN_MULTAS:
+            current_ProcessKey = ProcessKey_AdminMultas;
+            current_DrawScreen = DrawScreen_AdminMultas;
+            break;
+        case SCREEN_ADMIN_FERIADO:
+            current_ProcessKey = ProcessKey_AdminFeriado;
+            current_DrawScreen = DrawScreen_AdminFeriado;
+            break;
         default:
             break;
-        
     }
 
     system_state.update_display = 1;
@@ -274,6 +335,48 @@ void System_UpdateTime(uint32_t current_time) {
     system_state.current_time = current_time;
 }
 
+void System_ProcessCoins(uint8_t centavos) {     // aqui podemos receber de 8 bits, pois será ou 100 ou 50 centavos
+    system_state.valor_inserido += centavos;
+    uint16_t meta_pagamento = atoi((char*)system_state.valor_pagar);
+
+    if (system_state.valor_inserido >= meta_pagamento) {
+        DrawMessage("PAGAMENTO ACEITO", 2000, &system_state);
+        system_state.valor_inserido = 0;
+
+        ParkingTicket novo_ticket = {0};
+        strcpy(novo_ticket.plate, (char*)system_state.text_buffer);
+        novo_ticket.start_time = get_millis();
+        novo_ticket.is_pcd_idoso = system_state.is_pcd_idoso;
+        novo_ticket.modalidade = system_state.modalidade_atual;
+
+        if (System_AddTicket(novo_ticket)) {
+            System_UpgradeTicket(novo_ticket.plate, system_state.modalidade_atual);
+            Comms_SendEstacionamentoRegistrado(novo_ticket.plate, system_state.modalidade_atual);
+        
+            System_ImprimirComprovante(novo_ticket.plate, system_state.modalidade_atual);
+        }
+
+        system_state.text_buffer[0] = '\0';
+        system_state.valor_pagar[0] = '\0';
+        System_SetScreen(SCREEN_RELOGIO);
+
+    } else {
+        char linha2[17] = "INSERIDO: R$";
+        char num[5];
+
+        itoa(system_state.valor_inserido / 100, num, 10);
+        strcat(linha2, num);
+        strcat(linha2, ",");
+        uint8_t cent = system_state.valor_inserido % 100;
+        if (cent < 10) strcat(linha2, "0");
+        itoa(cent, num, 10);
+        strcat(linha2, num);
+        
+        if (centavos == 100) DrawMessage2Lines("MOEDA: R$ 1,00", linha2, 1000, &system_state);
+        else DrawMessage2Lines("MOEDA: R$ 0,50", linha2, 1000, &system_state);
+    }
+}
+
 void System_CheckCoins(void) {
     if (system_state.current_screen != SCREEN_PAGAMENTO) return;
 
@@ -284,16 +387,12 @@ void System_CheckCoins(void) {
     uint32_t tempo_atual = get_millis();
 
     if (tempo_atual - tempo_ultimo_toque > 50) {
-        uint8_t leitura_m1 = (PIND & (1 << PD2)) ? 1 : 0; // Leitura do pino PD2 (100 centavos)
-        uint8_t leitura_m2 = (PIND & (1 << PD3)) ? 1 : 0; // Leitura do pino PD3 (50 centavos)
-
-        if (leitura_m1 == 0 && estado_anterior_m1 == 1) {       // Leitura da moeda 1 Real
-            ProcessCoin_Pagamento(100, &system_state);
-        }
+        uint8_t leitura_m1 = (PIND & (1 << PD2)) ? 1 : 0; 
+        uint8_t leitura_m2 = (PIND & (1 << PD3)) ? 1 : 0;    
+        
+        if (leitura_m1 == 0 && estado_anterior_m1 == 1) System_ProcessCoins(100);
+        if (leitura_m2 == 0 && estado_anterior_m2 == 1) System_ProcessCoins(50);
     
-        if (leitura_m2 == 0 && estado_anterior_m2 == 1) {       // Leitura da moeda 50 centavos
-            ProcessCoin_Pagamento(50, &system_state);
-        }
         estado_anterior_m1 = leitura_m1;
         estado_anterior_m2 = leitura_m2;
         tempo_ultimo_toque = tempo_atual;

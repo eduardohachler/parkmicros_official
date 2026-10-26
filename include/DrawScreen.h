@@ -11,4 +11,16 @@ void DrawScreen_Pagamento(SystemState* state);
 
 void DrawMessage(const char* message, uint32_t duration_ms, SystemState* state);
 
+void DrawMessage2Lines(const char* msg1, const char* msg2, uint32_t duration_ms, SystemState* state);
+
 void DrawScreen_CartaoSenha(SystemState* state);
+
+void DrawScreen_AdminMenu(SystemState* state);
+
+void DrawScreen_AdminSenha(SystemState* state);
+
+void DrawScreen_AdminHora(SystemState* state);
+
+void DrawScreen_AdminMultas(SystemState* state);
+
+void DrawScreen_AdminFeriado(SystemState* state);
