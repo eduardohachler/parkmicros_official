@@ -9,6 +9,7 @@
 #include <stdlib.h>
 
 #define MAX_TICKETS 50
+#define TEMPO_DE_TOLERANCIA (60000*15) // 15 minutos?
 
 SystemState system_state = {0};
 uint32_t ultimo_tempo_onda = 0;
@@ -23,6 +24,38 @@ DrawScreen_t current_DrawScreen = NULL;
 ProcessKey_t current_ProcessKey = NULL;
 
 ParkingTicket vagas[MAX_TICKETS] = {0}; // Inicializa todas as vagas como vazias. 50 * 17 bytes = 850 bytes.
+
+ParkingTicket* findTicket(const char* plate) {
+    for (uint8_t i = 0; i < MAX_TICKETS; i++) {
+        if (strcmp(vagas[i].plate, plate) == 0) { // Verifica se a placa corresponde
+            return &vagas[i];
+        }
+    }
+    return NULL;
+}
+
+bool System_AddTicket(ParkingTicket ticket) {
+    for (int i = 0; i < MAX_TICKETS; i++) {
+        if (vagas[i].plate[0] == '\0') { // Verifica se a vaga está vazia
+            vagas[i] = ticket; // Adiciona o ticket na primeira vaga vazia
+            return true; // Ticket adicionado com sucesso
+        }
+    }
+    return false; // Não há vagas disponíveis
+}
+
+// void System_RemoveTicket(const char* plate) {
+//     for (uint8_t i = 0; i < MAX_TICKETS; i++) {
+//         if (strcmp(vagas[i].plate, plate) == 0) { // Verifica se a placa corresponde
+//             vagas[i].plate[0] = '\0'; // Marca a vaga como vazia
+//             return; // Ticket removido com sucesso
+//         }
+//     }
+// }
+
+void System_RemoveTicket(ParkingTicket* ticket) {
+    ticket->plate[0] = '\0';
+}
 
 // ----------------------------------------------------------
 // Callbacks de recebimento de mensagens pela porta serial.
@@ -78,31 +111,38 @@ void onTimeReceived(uint8_t dia, uint8_t mes, uint16_t ano, uint8_t hora, uint8_
 }
 
 void onViaStatus(uint8_t via_id, const char* placa) {
+    // Pode ser uma placa de um carro que estacionou ou que saiu do estacionamento.
     uint32_t current_time = get_millis();
-    uint8_t encontrou_placa = 0;        // flag para placas encontradas
-    uint8_t irregular = 0;              // flag para placas irregulares (expiradas)
 
-    for (uint8_t i = 0; i < MAX_TICKETS; i++) {
-        if (vagas[i].plate[0] == '\0') continue;    // vai pular as vagas vazias
+    ParkingTicket* ticket = findTicket(placa);
 
-        if (strcmp(vagas[i].plate, placa) == 0) {
-            encontrou_placa = 1;
+    if (ticket == NULL) {   // O carro estacionou.
+        ParkingTicket newTicket = {0};
+        newTicket.start_time = current_time;
+        strcpy(newTicket.plate, placa);
+        newTicket.via = via_id;
+        // TO-DO: Talvez aqui tenha que ser colocado um 0 pra sabermos que não foi pago ainda.
+        // TO-DO: Além disso, se as duas horas antes do alarme tocar contam a partir do momento
+        // o carro estacionou, o que mais faz sentido é colocar para 0 mesmo.
+        newTicket.expiration_time = current_time + TEMPO_DE_TOLERANCIA;
+        newTicket.is_pcd_idoso = is_pcd_idoso(placa);
 
-            if (current_time >= (vagas[i].expiration_time + 180000)) {      // verificação do tempo, com 3 minutos extras
-                irregular = 1;
-            }
-            break;
+        if (!System_AddTicket(newTicket)) {
+            // Faltou espaço no MAX_TICKETS.
+            Serial_Debug("Espaço insuficiente para adicionar a placa.\n");
         }
+    } else {    // O carro saiu da vaga.
+        if (ticket->expiration_time < current_time) {
+            // O tempo expirou.
+
+            // TO-DO
+        }
+
+        System_RemoveTicket(ticket);
     }
 
-    if (!encontrou_placa || irregular) {    // caso não foi pago, ou tempo expirado
-        system_state.alarm_active = 1;  // liga o tal do "alarme"
-        PORTB |= (1 << PB5);
-
-        if (!system_state.show_message) {
-            DrawMessage2Lines("CARRO IRREGULAR",placa, 5000, &system_state);
-        }
-    }
+    
+    
 }
 
 void onSimpleAck(char status) {
@@ -143,9 +183,12 @@ void System_Init() {
     // 4. Inicializar o teclado.
     Keyboard_Init();
 
+    // Pinos de sinal das duas moedas (R$ 0,50 e R$ 1,00)
     DDRD &= ~((1 << PD2) | (1 << PD3)); // define o pino PD2 e PD3 como entrada
     PORTD |= (1 << PD2) | (1 << PD3); // ativa o pull-up interno para os pinos PD2 e PD3
-    DDRB |= (1 << PB5);  // configura para saída o D13
+    
+    // Coloca o pino do alarme (D13) como saída.
+    DDRB |= (1 << PB5); 
 
     // 5. Inicializar módulo de comunicação (inicia módulo serial junto).
     Comms_Init(onPaymentResult, onTimeReceived, onViaStatus, onSimpleAck, onCardInserted);
@@ -154,25 +197,6 @@ void System_Init() {
     System_SetScreen(SCREEN_RELOGIO);
 
 
-}
-
-bool System_AddTicket(ParkingTicket ticket) {
-    for (int i = 0; i < MAX_TICKETS; i++) {
-        if (vagas[i].plate[0] == '\0') { // Verifica se a vaga está vazia
-            vagas[i] = ticket; // Adiciona o ticket na primeira vaga vazia
-            return true; // Ticket adicionado com sucesso
-        }
-    }
-    return false; // Não há vagas disponíveis
-}
-
-void System_RemoveTicket(const char* plate) {
-    for (uint8_t i = 0; i < MAX_TICKETS; i++) {
-        if (strcmp(vagas[i].plate, plate) == 0) { // Verifica se a placa corresponde
-            vagas[i].plate[0] = '\0'; // Marca a vaga como vazia
-            return; // Ticket removido com sucesso
-        }
-    }
 }
 
 void System_VerifyIrregularities() {

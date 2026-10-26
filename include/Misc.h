@@ -3,6 +3,8 @@
 
 extern const char lista_placas_especiais[5][8] PROGMEM;
 
+bool is_pcd_idoso(const char* plate);
+
 char its_a_letter (char c);
 
 char its_a_number (char c);

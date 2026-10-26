@@ -8,6 +8,17 @@ const char lista_placas_especiais[5][8] PROGMEM = { // const para não salvar na
 	"IDS0090",
 	"PDE3400" };
 
+bool is_pcd_idoso(const char* plate) {
+    for (uint8_t i = 0; i < 5; i++) {
+        // strcmp_P(ponteiro_na_ram, ponteiro_na_progmem)
+        if (strcmp_P(plate, lista_placas_especiais[i]) == 0) {
+            return true;
+        }
+    }
+
+    return false;
+}
+
 char its_a_letter (char c) {
     // 65 - A e 90 - Z          97 - a e 122 - z    EM ASCII
     if ((c >= 65 && c <= 90) || (c >= 97 && c <= 122)) return 1;   // retorna 1 se for uma letra
