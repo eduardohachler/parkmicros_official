@@ -254,10 +254,10 @@ void Comms_ReadReceivedChar(char received) {
         clear_status();
 }
 
-void Comms_SendEstacionamentoRegistrado(const char* placa, uint8_t modalidade) {
+void Comms_SendEstacionamentoRegistrado(ParkingTicket* ticket) {
     Serial_SendString("PE");
-    Serial_SendString(placa);
-    Serial_SendChar(modalidade + '0');
+    Serial_SendString(ticket->plate);
+    Serial_SendChar(ticket->modalidade + '0');
 }
 
 void Comms_SendReqPagCartao(const char* numero_cartao, const char* senha_cartao, const char* valor) {

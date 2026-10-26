@@ -99,7 +99,7 @@ void ProcessKey_EscolherModalidade (unsigned int tecla, SystemState* state) {
     if (state->dia_semana == 0 || (rtc_dia == feriado_dia && rtc_mes == feriado_mes)) {       // domingos ou feriados grátis
         strcpy((char*)state->valor_pagar, "0");
         state->modalidade_atual = 4;    // nesses casos deixaremos ilimitado
-        System_ProcessCoins(0);
+        onCoinInserted(0);
         return;
     }
 
@@ -157,7 +157,7 @@ void ProcessKey_EscolherModalidade (unsigned int tecla, SystemState* state) {
     if (state->valor_pagar[0] != '\0') {
         if (strcmp((char*)state->valor_pagar, "0") == 0) {
             // TO-DO: Mais especificamente, isso aqui.
-            System_ProcessCoins(0);
+            onCoinInserted(0);
         } else {
             System_SetScreen(SCREEN_PAGAMENTO);
         }

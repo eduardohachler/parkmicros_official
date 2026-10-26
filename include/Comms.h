@@ -2,6 +2,7 @@
 
 #include <avr/pgmspace.h>
 #include <stddef.h>
+#include "System.h"
 
 // ========================================================================
 // DEFINIÇÃO DOS CALLBACKS (EVENTOS DE RECEPÇÃO)
@@ -85,7 +86,7 @@ void Comms_ReadReceivedChar(char received);
  * @param modalidade Código numérico da modalidade (0 a 4). A função converte 
  *                   automaticamente para o respectivo caractere ASCII.
  */
-void Comms_SendEstacionamentoRegistrado(const char* placa, uint8_t modalidade);
+void Comms_SendEstacionamentoRegistrado(ParkingTicket* ticket);
 
 /**
  * @brief Envia uma requisição de autorização de pagamento por cartão ao servidor.

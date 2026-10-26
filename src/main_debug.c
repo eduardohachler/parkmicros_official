@@ -58,7 +58,7 @@ int main() {
                     }
                 }
                 else if (IS_KEY_SET(teclas, MK_KD)) {
-                    System_ProcessCoins(50);
+                    onCoinInserted(50);
                 }
                 else {
                     System_ProcessKey(teclas);

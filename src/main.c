@@ -24,7 +24,7 @@ int main() {
         System_UpdateTime(current_time);
 
         // ----------------------------------------------------
-        // TAREFA 1: Varredura do Teclado (a cada 15ms)
+        // TAREFA 1: Varredura do Teclado e Lógica Geral de Pagamento (a cada 15ms)
         // ----------------------------------------------------
         if (current_time - ultimo_tempo_teclado >= 15) {
             ultimo_tempo_teclado = current_time;

@@ -89,7 +89,7 @@ void System_VerifyIrregularities();
  * @param plate String contendo a placa do veículo.
  * @param new_modality Novo código de modalidade (0 a 4) para recálculo do tempo.
  */
-void System_UpgradeTicket(const char* plate, uint8_t new_modality);
+void System_UpgradeTicket(ParkingTicket* ticket, uint8_t new_modality);
 
 // ========================================================================
 // VARIÁVEIS GLOBAIS EXPORTADAS
@@ -117,7 +117,5 @@ void System_UpdateDisplay();
 void System_UpdateTime(uint32_t current_time);
 
 void System_CheckCoins(void);
-
-void System_ProcessCoins(uint8_t centavos);
 
 ParkingTicket* System_FindTicket(const char* plate);

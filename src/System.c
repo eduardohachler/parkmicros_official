@@ -7,6 +7,7 @@
 #include "DrawScreen.h"
 #include "Serial.h"
 #include <stdlib.h>
+#include "Misc.h"
 
 #define MAX_TICKETS 50
 #define TEMPO_DE_TOLERANCIA (60000*15) // 15 minutos?
@@ -60,13 +61,13 @@ void System_RemoveTicket(ParkingTicket* ticket) {
 // ----------------------------------------------------------
 // Callbacks de recebimento de mensagens pela porta serial.
 // ----------------------------------------------------------
-void System_ImprimirComprovante(const char* placa, uint8_t modalidade) {
+void System_ImprimirComprovante(ParkingTicket* ticket) {
     char recibo[64] = "PARKMICROS\r\nPlaca: ";
-    strcat(recibo, placa);
+    strcat(recibo, ticket->plate);
 
     strcat(recibo, "\r\nMod: ");
     char mod_str[2];
-    itoa(modalidade, mod_str, 10);
+    itoa(ticket->modalidade, mod_str, 10);
     strcat(recibo, mod_str);
     strcat(recibo, "\r\nBom passeio!");
 
@@ -75,25 +76,7 @@ void System_ImprimirComprovante(const char* placa, uint8_t modalidade) {
 
 void onPaymentResult(char status) {
     if (status == 'S') {
-        DrawMessage("PAGAMENTO ACEITO", 2000, &system_state);
-        
-        ParkingTicket novo_ticket = {0};
-        strcpy(novo_ticket.plate, (char*)system_state.text_buffer);
-        novo_ticket.start_time = get_millis();
-        novo_ticket.is_pcd_idoso = system_state.is_pcd_idoso;
-        novo_ticket.modalidade = system_state.modalidade_atual;
-
-        if (System_AddTicket(novo_ticket)) {
-            System_UpgradeTicket(novo_ticket.plate, system_state.modalidade_atual);
-            Comms_SendEstacionamentoRegistrado(novo_ticket.plate, system_state.modalidade_atual);
-        
-            System_ImprimirComprovante(novo_ticket.plate, system_state.modalidade_atual);
-        }
-
-        system_state.text_buffer[0] = '\0';
-        system_state.valor_pagar[0] = '\0';
-        System_SetScreen(SCREEN_RELOGIO);
-
+        onPaymentAccepted(system_state.current_ticket, system_state.modalidade_atual);
     } else if (status == 'I') {
         DrawMessage("SALDO INSUFICIENTE", 2000, &system_state);
         System_SetScreen(SCREEN_PAGAMENTO);
@@ -121,10 +104,8 @@ void onViaStatus(uint8_t via_id, const char* placa) {
         newTicket.start_time = current_time;
         strcpy(newTicket.plate, placa);
         newTicket.via = via_id;
-        // TO-DO: Talvez aqui tenha que ser colocado um 0 pra sabermos que não foi pago ainda.
-        // TO-DO: Além disso, se as duas horas antes do alarme tocar contam a partir do momento
-        // o carro estacionou, o que mais faz sentido é colocar para 0 mesmo.
-        newTicket.expiration_time = current_time + TEMPO_DE_TOLERANCIA;
+        
+        newTicket.expiration_time = 0;
         newTicket.is_pcd_idoso = is_pcd_idoso(placa);
 
         if (!System_AddTicket(newTicket)) {
@@ -134,8 +115,7 @@ void onViaStatus(uint8_t via_id, const char* placa) {
     } else {    // O carro saiu da vaga.
         if (ticket->expiration_time < current_time) {
             // O tempo expirou.
-
-            // TO-DO
+            // Aqui entraria a multa cabeluda, mas, desta vez, deixaremos eles livres.
         }
 
         System_RemoveTicket(ticket);
@@ -154,23 +134,100 @@ void onCardInserted(const char* cartao) {
     }
 }
 
+void onPaymentAccepted(ParkingTicket* ticket, uint8_t modalidade) {
+    DrawMessage("PAGAMENTO ACEITO", 2000, &system_state);
+    system_state.valor_inserido = 0;
+
+    System_UpgradeTicket(ticket, system_state.modalidade_atual);
+    Comms_SendEstacionamentoRegistrado(ticket);
+
+    System_ImprimirComprovante(ticket);
+
+    system_state.text_buffer[0] = '\0';
+    system_state.valor_pagar[0] = '\0';
+    System_SetScreen(SCREEN_RELOGIO);
+}
+
+uint32_t getModalityTime(uint8_t modality) {
+    // Matemática para atualizar o tempo de expiração com base na nova modalidade
+    uint32_t duration_ms = 0;
+
+    // Define o tempo total em milissegundos baseado na modalidade do protocolo[cite: 38]
+    switch (modality) {
+        case 0: // 30 min (Comum ou Isenção PCD)
+            duration_ms = 30UL * 60UL * 1000UL; 
+            break;
+        case 1: // 1 hora
+            duration_ms = 60UL * 60UL * 1000UL; 
+            break;
+        case 2: // 1h30 (Normal)
+            duration_ms = 90UL * 60UL * 1000UL; 
+            break;
+        case 3: // 2 horas (Limite máximo normal)
+            duration_ms = 120UL * 60UL * 1000UL; 
+            break;
+        case 4: // Ilimitado (Exclusivo PCD/Idoso)
+            duration_ms = 0xFFFFFFFF; // Valor máximo possível em 32 bits
+            break;
+    }
+
+    return duration_ms;
+}
+
 // ----------------------------------------------------------
 
 // ----------------------------------------------------------
 // Callback de entrada de moedas.
 // ----------------------------------------------------------
 
-void onCoinInserted(uint8_t coin_value) {
-    
+void onCoinInserted(uint8_t centavos) {     // aqui podemos receber de 8 bits, pois será ou 100 ou 50 centavos
+    system_state.valor_inserido += centavos;
+    uint16_t meta_pagamento = atoi((char*)system_state.valor_pagar);
+
+    if (system_state.valor_inserido >= meta_pagamento) {
+        // DrawMessage("PAGAMENTO ACEITO", 2000, &system_state);
+        // system_state.valor_inserido = 0;
+
+        // ParkingTicket novo_ticket = {0};
+        // strcpy(novo_ticket.plate, (char*)system_state.text_buffer);
+        // novo_ticket.start_time = get_millis();
+        // novo_ticket.is_pcd_idoso = system_state.is_pcd_idoso;
+        // novo_ticket.modalidade = system_state.modalidade_atual;
+
+        // if (System_AddTicket(novo_ticket)) {
+        //     System_UpgradeTicket(novo_ticket.plate, system_state.modalidade_atual);
+        //     Comms_SendEstacionamentoRegistrado(novo_ticket.plate, system_state.modalidade_atual);
+        
+        //     System_ImprimirComprovante(novo_ticket.plate, system_state.modalidade_atual);
+        // }
+
+        // system_state.text_buffer[0] = '\0';
+        // system_state.valor_pagar[0] = '\0';
+        // System_SetScreen(SCREEN_RELOGIO);
+        onPaymentAccepted(system_state.current_ticket, system_state.modalidade_atual);
+
+    } else {
+        char linha2[17] = "INSERIDO: R$";
+        char num[5];
+
+        itoa(system_state.valor_inserido / 100, num, 10);
+        strcat(linha2, num);
+        strcat(linha2, ",");
+        uint8_t cent = system_state.valor_inserido % 100;
+        if (cent < 10) strcat(linha2, "0");
+        itoa(cent, num, 10);
+        strcat(linha2, num);
+        
+        if (centavos == 100) DrawMessage2Lines("MOEDA: R$ 1,00", linha2, 1000, &system_state);
+        else DrawMessage2Lines("MOEDA: R$ 0,50", linha2, 1000, &system_state);
+    }
 }
 
 // ----------------------------------------------------------
 
-/*TO-DO*/
 void System_Init() {
     // 1. Descobrir e setar a data atual.
     RTC_Init();
-    // TO-DO
 
     // 2. Inicializar o "tick do sistema" para ter o tempo em milissegundos desde o boot do sistema.
     SystemTick_Init();
@@ -193,8 +250,6 @@ void System_Init() {
 
     // 6. Inicializar o estado do sistema.
     System_SetScreen(SCREEN_RELOGIO);
-
-
 }
 
 void System_VerifyIrregularities() {
@@ -222,45 +277,20 @@ void System_VerifyIrregularities() {
     }
 }
 
-void System_UpgradeTicket(const char* plate, uint8_t new_modality) {
-    for (uint8_t i = 0; i < MAX_TICKETS; i++) {
-        if (strcmp(vagas[i].plate, plate) == 0) { // Verifica se a placa corresponde
-            vagas[i].modalidade = new_modality; // Atualiza a modalidade
+void System_UpgradeTicket(ParkingTicket* ticket, uint8_t new_modality) {
+    ticket->modalidade = new_modality; // Atualiza a modalidade
 
-            // Matemática para atualizar o tempo de expiração com base na nova modalidade
-            uint32_t duration_ms = 0;
+    // Matemática para atualizar o tempo de expiração com base na nova modalidade
+    uint32_t duration_ms = getModalityTime(new_modality);
 
-            // Define o tempo total em milissegundos baseado na modalidade do protocolo[cite: 38]
-            switch (new_modality) {
-                case 0: // 30 min (Comum ou Isenção PCD)
-                    duration_ms = 30UL * 60UL * 1000UL; 
-                    break;
-                case 1: // 1 hora
-                    duration_ms = 60UL * 60UL * 1000UL; 
-                    break;
-                case 2: // 1h30 (Normal)
-                    duration_ms = 90UL * 60UL * 1000UL; 
-                    break;
-                case 3: // 2 horas (Limite máximo normal)
-                    duration_ms = 120UL * 60UL * 1000UL; 
-                    break;
-                case 4: // Ilimitado (Exclusivo PCD/Idoso)
-                    if (vagas[i].is_pcd_idoso) {
-                        duration_ms = 0xFFFFFFFF; // Valor máximo possível em 32 bits
-                    }
-                    break;
-            }
-
-            // Aplica a matemática do recálculo
-            if (duration_ms == 0xFFFFFFFF) {
-                vagas[i].expiration_time = 0xFFFFFFFF; // Nunca expira
-            } else {
-                // O novo limite é o momento em que estacionou + o novo tempo total comprado
-                vagas[i].expiration_time = vagas[i].start_time + duration_ms;
-            }
-            return; // Ticket atualizado com sucesso
-        }
+    // Aplica a matemática do recálculo
+    if (duration_ms == 0xFFFFFFFF) {
+        ticket->expiration_time = 0xFFFFFFFF; // Nunca expira
+    } else {
+        // O novo limite é o momento em que estacionou + o novo tempo total comprado
+        ticket->expiration_time = ticket->start_time + duration_ms;
     }
+    return; // Ticket atualizado com sucesso
 }
 
 void System_DrawScreen(uint32_t current_time) {
@@ -357,48 +387,6 @@ void System_UpdateTime(uint32_t current_time) {
     system_state.current_time = current_time;
 }
 
-void System_ProcessCoins(uint8_t centavos) {     // aqui podemos receber de 8 bits, pois será ou 100 ou 50 centavos
-    system_state.valor_inserido += centavos;
-    uint16_t meta_pagamento = atoi((char*)system_state.valor_pagar);
-
-    if (system_state.valor_inserido >= meta_pagamento) {
-        DrawMessage("PAGAMENTO ACEITO", 2000, &system_state);
-        system_state.valor_inserido = 0;
-
-        ParkingTicket novo_ticket = {0};
-        strcpy(novo_ticket.plate, (char*)system_state.text_buffer);
-        novo_ticket.start_time = get_millis();
-        novo_ticket.is_pcd_idoso = system_state.is_pcd_idoso;
-        novo_ticket.modalidade = system_state.modalidade_atual;
-
-        if (System_AddTicket(novo_ticket)) {
-            System_UpgradeTicket(novo_ticket.plate, system_state.modalidade_atual);
-            Comms_SendEstacionamentoRegistrado(novo_ticket.plate, system_state.modalidade_atual);
-        
-            System_ImprimirComprovante(novo_ticket.plate, system_state.modalidade_atual);
-        }
-
-        system_state.text_buffer[0] = '\0';
-        system_state.valor_pagar[0] = '\0';
-        System_SetScreen(SCREEN_RELOGIO);
-
-    } else {
-        char linha2[17] = "INSERIDO: R$";
-        char num[5];
-
-        itoa(system_state.valor_inserido / 100, num, 10);
-        strcat(linha2, num);
-        strcat(linha2, ",");
-        uint8_t cent = system_state.valor_inserido % 100;
-        if (cent < 10) strcat(linha2, "0");
-        itoa(cent, num, 10);
-        strcat(linha2, num);
-        
-        if (centavos == 100) DrawMessage2Lines("MOEDA: R$ 1,00", linha2, 1000, &system_state);
-        else DrawMessage2Lines("MOEDA: R$ 0,50", linha2, 1000, &system_state);
-    }
-}
-
 void System_CheckCoins(void) {
     if (system_state.current_screen != SCREEN_PAGAMENTO) return;
 
@@ -412,11 +400,15 @@ void System_CheckCoins(void) {
         uint8_t leitura_m1 = (PIND & (1 << PD2)) ? 1 : 0; 
         uint8_t leitura_m2 = (PIND & (1 << PD3)) ? 1 : 0;    
         
-        if (leitura_m1 == 0 && estado_anterior_m1 == 1) System_ProcessCoins(100);
-        if (leitura_m2 == 0 && estado_anterior_m2 == 1) System_ProcessCoins(50);
+        if (leitura_m1 == 0 && estado_anterior_m1 == 1) onCoinInserted(100);
+        if (leitura_m2 == 0 && estado_anterior_m2 == 1) onCoinInserted(50);
     
         estado_anterior_m1 = leitura_m1;
         estado_anterior_m2 = leitura_m2;
         tempo_ultimo_toque = tempo_atual;
     }
 }
+
+
+
+
