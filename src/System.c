@@ -74,6 +74,21 @@ void System_ImprimirComprovante(ParkingTicket* ticket) {
     Comms_SendImprComprovante(recibo);
 }
 
+void onPaymentAccepted(ParkingTicket* ticket, uint8_t modalidade) {
+    DrawMessage("PAGAMENTO ACEITO", 2000, &system_state);
+    system_state.valor_inserido = 0;
+
+    System_UpgradeTicket(ticket, system_state.modalidade_atual);
+    Comms_SendEstacionamentoRegistrado(ticket);
+
+    System_ImprimirComprovante(ticket);
+
+    system_state.text_buffer[0] = '\0';
+    system_state.valor_pagar[0] = '\0';
+    System_SetScreen(SCREEN_RELOGIO);
+}
+
+
 void onPaymentResult(char status) {
     if (status == 'S') {
         onPaymentAccepted(system_state.current_ticket, system_state.modalidade_atual);
@@ -134,19 +149,6 @@ void onCardInserted(const char* cartao) {
     }
 }
 
-void onPaymentAccepted(ParkingTicket* ticket, uint8_t modalidade) {
-    DrawMessage("PAGAMENTO ACEITO", 2000, &system_state);
-    system_state.valor_inserido = 0;
-
-    System_UpgradeTicket(ticket, system_state.modalidade_atual);
-    Comms_SendEstacionamentoRegistrado(ticket);
-
-    System_ImprimirComprovante(ticket);
-
-    system_state.text_buffer[0] = '\0';
-    system_state.valor_pagar[0] = '\0';
-    System_SetScreen(SCREEN_RELOGIO);
-}
 
 uint32_t getModalityTime(uint8_t modality) {
     // Matemática para atualizar o tempo de expiração com base na nova modalidade
