@@ -58,7 +58,7 @@ int main() {
                     }
                 }
                 else if (IS_KEY_SET(teclas, MK_KD)) {
-                    ProcessCoin_Pagamento(50, &system_state);
+                    System_ProcessCoins(50);
                 }
                 else {
                     System_ProcessKey(teclas);

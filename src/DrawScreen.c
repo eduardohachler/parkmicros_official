@@ -26,7 +26,7 @@ void DrawScreen_AdminSenha(SystemState* state) {
 
 void DrawScreen_EscolherModalidade(SystemState* state) {
     clear_display();
-    if (state->is_pcd_idoso) {
+    if (state->current_ticket->is_pcd_idoso) {
         display_set_cursor_position(1, 0);
         display_send_text("1)30M   2)1H");
 

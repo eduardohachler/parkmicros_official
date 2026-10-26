@@ -24,6 +24,16 @@ typedef enum {
 } Screen;
 
 typedef struct {
+    char plate[8]; // placa do carro, 7 caracteres + '\0'
+    uint32_t start_time; // tempo de início do estacionamento, em milissegundos desde o boot do sistema
+    uint32_t expiration_time; // tempo de expiração do estacionamento, em milissegundos
+    uint8_t is_pcd_idoso : 1; // flag para indicar se o estacionamento é de idosos ou PCD
+    uint8_t modalidade : 3; // modalidade de estacionamento, 0 = 30 minutos, 1 = 1 hora, 2 = 1 hora e 30 minutos, 3 = 2 horas, 4 = ilimitado
+    uint8_t via : 2; // via de estacionamento, 0 = desconhecida, 1 = Osvaldo, 2 = Sarmento, 3 = João Pessoa
+    uint8_t irregular : 1; // flag para indicar se o estacionamento é irregular, ou seja, se o tempo de estacionamento expirou e o pagamento não foi realizado
+} ParkingTicket;
+
+typedef struct {
     uint8_t current_screen : 4;
     uint8_t first_screen_draw : 1;
     uint8_t alarm_active : 1; // 1 bit para o estado do alarme. Quando o estado de algum estacionamento passou do tempo permitido, o alarme é ativado. O alarme só pode ser desativado manualmente pelo administrador.
@@ -37,17 +47,8 @@ typedef struct {
     uint8_t valor_pagar[4]; // valor a ser pago pelo estacionamento, em centavos. Quando o tempo de estacionamento é selecionado, essa variável é setada para o valor correspondente. O valor a ser pago só será cobrado quando o pagamento for realizado.
     uint16_t valor_inserido; // para salvar o valor inserido dentro desse estado
     uint32_t current_time;
+    ParkingTicket* current_ticket;
 } SystemState;
-
-typedef struct {
-    char plate[8]; // placa do carro, 7 caracteres + '\0'
-    uint32_t start_time; // tempo de início do estacionamento, em milissegundos desde o boot do sistema
-    uint32_t expiration_time; // tempo de expiração do estacionamento, em milissegundos
-    uint8_t is_pcd_idoso : 1; // flag para indicar se o estacionamento é de idosos ou PCD
-    uint8_t modalidade : 3; // modalidade de estacionamento, 0 = 30 minutos, 1 = 1 hora, 2 = 1 hora e 30 minutos, 3 = 2 horas, 4 = ilimitado
-    uint8_t via : 2; // via de estacionamento, 0 = desconhecida, 1 = Osvaldo, 2 = Sarmento, 3 = João Pessoa
-    uint8_t irregular : 1; // flag para indicar se o estacionamento é irregular, ou seja, se o tempo de estacionamento expirou e o pagamento não foi realizado
-} ParkingTicket;
 
 extern SystemState system_state;
 
@@ -74,7 +75,8 @@ bool System_AddTicket(ParkingTicket ticket);
  * @brief Libera uma vaga no pool de memória inserindo '\0' no início da placa.
  * @param plate String contendo a placa do veículo a ser removido.
  */
-void System_RemoveTicket(const char* plate);
+// void System_RemoveTicket(const char* plate);
+void System_RemoveTicket(ParkingTicket* ticket);
 
 /**
  * @brief Varre todas as vagas ativas e verifica se o tempo expirou (incluindo 3 min de tolerância).
@@ -117,3 +119,5 @@ void System_UpdateTime(uint32_t current_time);
 void System_CheckCoins(void);
 
 void System_ProcessCoins(uint8_t centavos);
+
+ParkingTicket* System_FindTicket(const char* plate);

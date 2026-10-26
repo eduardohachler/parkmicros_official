@@ -25,7 +25,7 @@ ProcessKey_t current_ProcessKey = NULL;
 
 ParkingTicket vagas[MAX_TICKETS] = {0}; // Inicializa todas as vagas como vazias. 50 * 17 bytes = 850 bytes.
 
-ParkingTicket* findTicket(const char* plate) {
+ParkingTicket* System_FindTicket(const char* plate) {
     for (uint8_t i = 0; i < MAX_TICKETS; i++) {
         if (strcmp(vagas[i].plate, plate) == 0) { // Verifica se a placa corresponde
             return &vagas[i];
@@ -114,7 +114,7 @@ void onViaStatus(uint8_t via_id, const char* placa) {
     // Pode ser uma placa de um carro que estacionou ou que saiu do estacionamento.
     uint32_t current_time = get_millis();
 
-    ParkingTicket* ticket = findTicket(placa);
+    ParkingTicket* ticket = System_FindTicket(placa);
 
     if (ticket == NULL) {   // O carro estacionou.
         ParkingTicket newTicket = {0};
@@ -141,8 +141,6 @@ void onViaStatus(uint8_t via_id, const char* placa) {
         System_RemoveTicket(ticket);
     }
 
-    
-    
 }
 
 void onSimpleAck(char status) {

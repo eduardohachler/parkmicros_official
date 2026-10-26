@@ -9,6 +9,7 @@
 #include "Comms.h"
 #include "Date.h"
 #include <avr/pgmspace.h>
+#include "Serial.h"
 
 // void ProcessKey_DigitarPlaca(unsigned int tecla, SystemState* system_state) {     // função para digitar a placa e avaliar se ela é verídica
 //     InputResult res = ProcessInputPlaca(tecla, (char*)system_state->text_buffer, 7);   
@@ -53,18 +54,20 @@ void ProcessKey_DigitarPlaca(unsigned int tecla, SystemState* system_state) {   
         if (strlen((char*)system_state->text_buffer) == 7) {
             // Lógica de validação
             if (plate_validation((char*)system_state->text_buffer)) {
-                
-                system_state->is_pcd_idoso = 0;     // verificação das placas pcd
-                for (uint8_t i = 0; i < 5; i++) {
-                    char placa_ram[8];
-                    strcpy_P(placa_ram, lista_placas_especiais[i]); // vai essencialmente puxar da PROGMEM para a RAM
-                    if (strcmp((char*)system_state->text_buffer, placa_ram) == 0) {
-                        system_state->is_pcd_idoso = 1;
-                        break;
-                    }
+                ParkingTicket* ticket = System_FindTicket((const char*)system_state->text_buffer);
+
+                // if (ticket == NULL) { // Caso o ticket não tenha sido recebido pelo sistema.
+                //     system_state->is_pcd_idoso = is_pcd_idoso((const char*)system_state->text_buffer);
+                // } NAO FAZ SENTIDO ISSO ACONTECER
+
+                if (ticket == NULL) {
+                    // TO-DO: Verificar o que fazer se o ticket não foi previamente registrado no sistema.
+                    // Serial_Debug("ERRO - ProcessKey_DigitarPlaca: O ticket não está registrado no sistema.\n");
+                    DrawMessage("Ticket nao registrado", 2000, system_state);
+                } else {
+                    system_state->current_ticket = ticket;
+                    System_SetScreen(SCREEN_ESCOLHER_MODALIDADE);
                 }
-                
-                System_SetScreen(SCREEN_ESCOLHER_MODALIDADE);
 
             } else {
                 DrawMessage("PLACA INVALIDA", 2000, system_state);
@@ -78,6 +81,7 @@ void ProcessKey_DigitarPlaca(unsigned int tecla, SystemState* system_state) {   
         System_SetScreen(SCREEN_RELOGIO);
         system_state->text_buffer[0] = '\0';
         system_state->valor_inserido = 0;   // caso desista totalmente, perderá as moedas
+        system_state->current_ticket = NULL;
     }
     else { // Outra tecla.
         ProcessInputPlaca(tecla, (char*)system_state->text_buffer, 7);
@@ -102,7 +106,7 @@ void ProcessKey_EscolherModalidade (unsigned int tecla, SystemState* state) {
     // para os dias da semana, de segunda a sexta (dias 1 a 5), e sábados sendo o dia 6
     if (IS_KEY_SET(tecla, MK_K1)) {     // tecla 1, para até 30 min
         state->modalidade_atual = 0; // código 0 - 30 min
-        if (state->is_pcd_idoso) {
+        if (state->current_ticket->is_pcd_idoso) {
             strcpy((char*)state->valor_pagar, "0"); // estacionamento gratuito para idosos / pcd
         } else if (state->dia_semana == 6) {
             strcpy((char*)state->valor_pagar, "150"); // caso do sábado
@@ -112,7 +116,7 @@ void ProcessKey_EscolherModalidade (unsigned int tecla, SystemState* state) {
     }
     else if (IS_KEY_SET(tecla, MK_K2)) {        // tecla 2, para até 1H
         state->modalidade_atual = 1; // código 1 - 1 h
-        if (state->is_pcd_idoso) {
+        if (state->current_ticket->is_pcd_idoso) {
             strcpy((char*)state->valor_pagar, "200");
         } else if (state->dia_semana == 6) {
             strcpy((char*)state->valor_pagar, "250");
@@ -121,7 +125,7 @@ void ProcessKey_EscolherModalidade (unsigned int tecla, SystemState* state) {
         }
     }
     else if (IS_KEY_SET(tecla, MK_K3)) {        // tecla 3, para até 1H30 (normal) ou 2H (idoso)
-        if (state->is_pcd_idoso) {
+        if (state->current_ticket->is_pcd_idoso) {
             state->modalidade_atual = 3; // código 3 - 2h
             strcpy((char*)state->valor_pagar, "350");
         } else {
@@ -134,7 +138,7 @@ void ProcessKey_EscolherModalidade (unsigned int tecla, SystemState* state) {
         }
     }
     else if (IS_KEY_SET(tecla, MK_K4)) {        // tecla 4, para até 2H ou ilimitado idoso
-        if (state->is_pcd_idoso) {
+        if (state->current_ticket->is_pcd_idoso) {
             state->modalidade_atual = 4; // código 4 - tempo ilimitado
             strcpy((char*)state->valor_pagar, "450");
         } else {
@@ -149,8 +153,10 @@ void ProcessKey_EscolherModalidade (unsigned int tecla, SystemState* state) {
         return; // Botão inválido apertado
     }
 
+    // TO-DO: Que porra é essa? >:(
     if (state->valor_pagar[0] != '\0') {
         if (strcmp((char*)state->valor_pagar, "0") == 0) {
+            // TO-DO: Mais especificamente, isso aqui.
             System_ProcessCoins(0);
         } else {
             System_SetScreen(SCREEN_PAGAMENTO);

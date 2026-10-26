@@ -1,5 +1,6 @@
 #pragma once
 #include <avr/pgmspace.h>
+#include <stdbool.h>
 
 extern const char lista_placas_especiais[5][8] PROGMEM;
 
