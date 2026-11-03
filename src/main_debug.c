@@ -39,10 +39,10 @@ int main() {
                 unsigned int teclas = MK_GetPressedKeys();
                 
                 if (IS_KEY_SET(teclas, MK_KASTERISK)) {
-                    // "SH" + Dia(13) + Mes(10) + Ano(2026 -> 0x07EA) + Hora(21) + Minuto(06)
-                    const char fake_time[] = {'S', 'H', 13, 10, 0x07, 0xEA, 21, 6}; 
+                    // Testando inserção de cartão
+                    const char fake_card[] = {'S', 'C', 5, 8, 9, 8, 8, 8}; 
                     for (int i = 0; i < 8; i++) {
-                        Comms_ReadReceivedChar(fake_time[i]);
+                        Comms_ReadReceivedChar(fake_card[i]);
                     }
                 }
                 else if (IS_KEY_SET(teclas, MK_KSHARP)) {
