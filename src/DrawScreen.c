@@ -16,28 +16,28 @@ void DrawScreen_Relogio(SystemState* state) {
 
 void DrawScreen_DigitarPlaca(SystemState* state) {
     // Lógica para desenhar a tela de digitar placa
-    DrawGenericInput("DIGITE PLACA", (char*)state->text_buffer, false);
+    DrawGenericInput(PSTR("DIGITE PLACA"), (char*)state->text_buffer, false);
 }
 
 void DrawScreen_AdminSenha(SystemState* state) {
     // true = transforma tudo em *
-    DrawGenericInput("SENHA ADMIN", (char*)state->text_buffer, true);
+    DrawGenericInput(PSTR("SENHA ADMIN"), (char*)state->text_buffer, true);
 }
 
 void DrawScreen_EscolherModalidade(SystemState* state) {
     clear_display();
     if (state->current_ticket->is_pcd_idoso) {
         display_set_cursor_position(1, 0);
-        display_send_text("1)30M   2)1H");
+        display_send_text_P(PSTR("1)30M   2)1H"));
 
         display_set_cursor_position(2, 0);
-        display_send_text("3)2H   4)ILIMIT."); 
+        display_send_text_P(PSTR("3)2H   4)ILIMIT.")); 
     } else {
         display_set_cursor_position(1, 0);
-        display_send_text("1)30M   2)1H");
+        display_send_text_P(PSTR("1)30M   2)1H"));
 
         display_set_cursor_position(2, 0);
-        display_send_text("3)1H30  4)2H"); 
+        display_send_text_P(PSTR("3)1H30  4)2H")); 
     }
 }
 
@@ -71,10 +71,10 @@ void DrawScreen_Pagamento(SystemState* state) {
     state->update_display = 1; // Necessário para o LoopText
 }
 
-void DrawMessage(const char* message, uint32_t duration_ms, SystemState* state) {
+void DrawMessage(PGM_P message, uint32_t duration_ms, SystemState* state) {
     clear_display();
     display_set_cursor_position(1, 0);
-    display_send_text(message);
+    display_send_text_P(message);
     state->show_message = 1; // Ativa a exibição da mensagem
     state->message_expiration_time = get_millis() + duration_ms; // Define o
     state->first_screen_draw = 1;
@@ -98,26 +98,26 @@ void DrawMessage2Lines(const char* msg1, const char* msg2, uint32_t duration_ms,
 }
 
 void DrawScreen_CartaoSenha(SystemState* state) {
-    DrawGenericInput("SENHA CARTAO", ProcessKey_GetSenhaCartao(), true);    // lembrando do true para asteriscos
+    DrawGenericInput(PSTR("SENHA CARTAO"), ProcessKey_GetSenhaCartao(), true);    // lembrando do true para asteriscos
 }
 
 void DrawScreen_AdminMenu(SystemState* state) {
     clear_display();
     display_set_cursor_position(1, 0);
-    display_send_text("1)HORA 2)MULTAS");
+    display_send_text_P(PSTR("1)HORA 2)MULTAS"));
 
     display_set_cursor_position(2, 0);
-    display_send_text("3)FERIADO B)SAIR");
+    display_send_text_P(PSTR("3)FERIADO B)SAIR"));
 }
 
 void DrawScreen_AdminHora(SystemState* state) {
-    DrawGenericInput("DDMMAAHHMM", (char*)state->text_buffer, false);
+    DrawGenericInput(PSTR("DDMMAAHHMM"), (char*)state->text_buffer, false);
 }
 
 void DrawScreen_AdminMultas(SystemState* state) {
     clear_display();
     display_set_cursor_position(1, 0);
-    display_send_text("CARROS VENCIDOS:");
+    display_send_text_P(PSTR("CARROS VENCIDOS:"));
     display_set_cursor_position(2, 0);
 
     uint8_t encontrado = 0;
@@ -130,10 +130,10 @@ void DrawScreen_AdminMultas(SystemState* state) {
     }
 
     if (!encontrado) {
-        display_send_text("NENHUM CARRO");
+        display_send_text_P(PSTR("NENHUM CARRO"));
     }
 }
 
 void DrawScreen_AdminFeriado(SystemState* state) {
-    DrawGenericInput("FERIADO (DDMM)", (char*)state->text_buffer, false);
+    DrawGenericInput(PSTR("FERIADO (DDMM)"), (char*)state->text_buffer, false);
 }

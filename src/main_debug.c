@@ -40,9 +40,15 @@ int main() {
                 
                 if (IS_KEY_SET(teclas, MK_KASTERISK)) {
                     // Testando inserção de cartão
-                    const char fake_card[] = {'S', 'C', 5, 8, 9, 8, 8, 8}; 
+                    const char fake_card[] = {'S', 'C', '5', '8', '9', '8', '8', '8'}; 
                     for (int i = 0; i < 8; i++) {
                         Comms_ReadReceivedChar(fake_card[i]);
+                    }
+                }
+                else if (IS_KEY_SET(teclas, MK_K0)) {
+                    const char fake_success[] = {'S', 'P', 'S' };
+                    for (int i = 0; i < sizeof(fake_success); i++) {
+                        Comms_ReadReceivedChar(fake_success[i]);
                     }
                 }
                 else if (IS_KEY_SET(teclas, MK_KSHARP)) {
@@ -58,7 +64,10 @@ int main() {
                     }
                 }
                 else if (IS_KEY_SET(teclas, MK_KD)) {
-                    onCoinInserted(50);
+                    const char fake_time[] = {'S', 'H', 27, 10, 0x7, 0xE9, 15, 10 };
+                    for (int i = 0; i < sizeof(fake_time); i++) {
+                        Comms_ReadReceivedChar(fake_time[i]);
+                    }
                 }
                 else {
                     System_ProcessKey(teclas);

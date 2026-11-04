@@ -6,8 +6,9 @@
 #include <stdbool.h>
 #include "System.h"
 #include "ProcessKey.h"
+#include "Serial.h"
 
-const char t9_map[10][6] = {
+const char PROGMEM t9_map[10][6] = {
     "0",       // 0
     "1",       // 1
     "2ABC",    // 2
@@ -105,15 +106,15 @@ InputResult ProcessInputPlaca(unsigned int tecla, char* buffer, uint8_t max_len)
         if (tecla == last_key && (current_time - last_key_time) < 900) {
             toques++;
             // caso algum imbecil aperte mais de 4 vezes
-            uint8_t limite_char = strlen(t9_map[indice]);
+            uint8_t limite_char = strlen_P(t9_map[indice]);
             toques = toques % limite_char;
             if (len > 0) {
-                buffer[len - 1] = t9_map[indice][toques];
+                buffer[len - 1] = pgm_read_byte(&t9_map[indice][toques]);
             }
         // demorou para apertar a mesma tecla, ou apertou uma tecla diferente
         } else {
             if (len < max_len) {
-                buffer[len] = t9_map[indice][0];
+                buffer[len] = pgm_read_byte(&t9_map[indice][0]);
                 buffer[len + 1] = '\0';
                 toques = 0;
             }
@@ -148,12 +149,12 @@ InputResult ProcessNumericInput(unsigned int tecla, char* buffer, uint8_t max_le
     return INPUT_WAITING;
 }
 
-void DrawGenericInput(const char* titulo, const char* buffer, bool is_password) {
+void DrawGenericInput(PGM_P titulo, const char* buffer, bool is_password) {
     clear_display();
     
     // Desenha o título na primeira linha
     display_set_cursor_position(1, 0); 
-    display_send_text((char*)titulo); // O cast evita warnings dependendo do compilador
+    display_send_text_P(titulo); // O cast evita warnings dependendo do compilador
     
     // Desenha o texto (ou asteriscos) na segunda linha
     display_set_cursor_position(2, 0);
@@ -164,6 +165,7 @@ void DrawGenericInput(const char* titulo, const char* buffer, bool is_password) 
         }
     } else {
         display_send_text((char*)buffer);
+        Serial_Debug((const char*)buffer);
     }
 }
 

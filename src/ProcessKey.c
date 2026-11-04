@@ -11,29 +11,6 @@
 #include <avr/pgmspace.h>
 #include "Serial.h"
 
-// void ProcessKey_DigitarPlaca(unsigned int tecla, SystemState* system_state) {     // função para digitar a placa e avaliar se ela é verídica
-//     InputResult res = ProcessInputPlaca(tecla, (char*)system_state->text_buffer, 7);   
-//     if (res == INPUT_CANCELLED) {
-//         System_SetScreen(SCREEN_RELOGIO);
-//         system_state->text_buffer[0] = '\0';    
-//     } else if (res == INPUT_CONFIRMED) {
-//         if (strlen((char*)system_state->text_buffer) == 7) {
-//             // Lógica de validação
-//             if (plate_validation((char*)system_state->text_buffer)) {
-//                 System_SetScreen(SCREEN_ESCOLHER_MODALIDADE);
-//                 system_state->text_buffer[0] = '\0';
-//             } else {
-//                 DrawMessage("PLACA INVALIDA", 2000, system_state);
-//                 system_state->text_buffer[0] = '\0';
-//             }
-//         } else {
-//             DrawMessage("FALTAM NUMEROS", 2000, system_state);
-//         }
-//     }
-//     // Se for só INPUT_WAITING, ele só atualiza a tela para mostrar a nova letra
-//     system_state->update_display = 1;
-// }
-
 extern const char lista_placas_especiais[5][8];
 
 extern volatile uint8_t rtc_dia, rtc_mes;
@@ -63,18 +40,18 @@ void ProcessKey_DigitarPlaca(unsigned int tecla, SystemState* system_state) {   
                 if (ticket == NULL) {
                     // TO-DO: Verificar o que fazer se o ticket não foi previamente registrado no sistema.
                     // Serial_Debug("ERRO - ProcessKey_DigitarPlaca: O ticket não está registrado no sistema.\n");
-                    DrawMessage("Ticket nao registrado", 2000, system_state);
+                    DrawMessage(PSTR("Ticket nao registrado"), 2000, system_state);
                 } else {
                     system_state->current_ticket = ticket;
                     System_SetScreen(SCREEN_ESCOLHER_MODALIDADE);
                 }
 
             } else {
-                DrawMessage("PLACA INVALIDA", 2000, system_state);
+                DrawMessage(PSTR("PLACA INVALIDA"), 2000, system_state);
                 system_state->text_buffer[0] = '\0';
             }
         } else {
-            DrawMessage("FALTAM NUMEROS", 2000, system_state);
+            DrawMessage(PSTR("FALTAM NUMEROS"), 2000, system_state);
         }
     }
     else if (IS_KEY_SET(tecla, MK_KB)) { // Volta
@@ -186,7 +163,7 @@ void ProcessKey_AdminSenha (unsigned int tecla, SystemState* state) {
             state->text_buffer[0] = '\0';       // Limpar o buffer de texto
         } else {
             // senha incorreta, limpa a tela e aparece a mensagem de incorreta
-            DrawMessage("SENHA INCORRETA", 2000, state);
+            DrawMessage(PSTR("SENHA INCORRETA"), 2000, state);
             state->text_buffer[0] = '\0';       // Limpar o buffer de texto
         }
     } else {
@@ -228,11 +205,11 @@ void ProcessKey_AdminHora(unsigned int tecla, SystemState* state) {
 
             RTC_SetDate(dia, mes, ano, hora, min);
 
-            DrawMessage("HORA ATUALIZADA", 2000, state);
+            DrawMessage(PSTR("HORA ATUALIZADA"), 2000, state);
             System_SetScreen(SCREEN_ADMIN_MENU);
             state->text_buffer[0] = '\0';
         } else {
-            DrawMessage("FALTAM NUMEROS", 2000, state);
+            DrawMessage(PSTR("FALTAM NUMEROS"), 2000, state);
         }
         
     } else {
@@ -257,7 +234,7 @@ void ProcessKey_AdminFeriado(unsigned int tecla, SystemState* state) {
             strncpy(buf, (char*)&state->text_buffer[0], 2); buf[2] = '\0'; feriado_dia = atoi(buf);
             strncpy(buf, (char*)&state->text_buffer[2], 2); buf[2] = '\0'; feriado_mes = atoi(buf);
 
-            DrawMessage("FERIADO SALVO", 2000, state);
+            DrawMessage(PSTR("FERIADO SALVO"), 2000, state);
             System_SetScreen(SCREEN_ADMIN_MENU);
         }
     } else {
@@ -288,10 +265,10 @@ void ProcessKey_CartaoSenha(unsigned int tecla, SystemState* state) {
         if (strlen(senha_cartao) == 5) {
             Comms_SendReqPagCartao(cartao_inserido, senha_cartao, (char*)state->valor_pagar);
 
-            DrawMessage("PROCESSANDO", 2000, state);
+            DrawMessage(PSTR("PROCESSANDO"), 2000, state);
             senha_cartao[0] = '\0';
         } else {
-            DrawMessage("SENHA PEQUENA", 1500, state);
+            DrawMessage(PSTR("SENHA PEQUENA"), 1500, state);
         }
     }
     else {

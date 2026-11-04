@@ -13,3 +13,5 @@ char its_a_number (char c);
 char plate_validation(char plate[]);
 
 char MapKeyToChar(unsigned int tecla);
+
+uint16_t get_seconds();

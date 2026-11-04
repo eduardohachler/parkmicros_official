@@ -10,7 +10,7 @@
 #include "Misc.h"
 
 #define MAX_TICKETS 50
-#define TEMPO_DE_TOLERANCIA (60000*15) // 15 minutos?
+#define TEMPO_DE_TOLERANCIA (60*60*2) // 2 horas até o alarme disparar.
 
 SystemState system_state = {0};
 uint32_t ultimo_tempo_onda = 0;
@@ -45,15 +45,6 @@ bool System_AddTicket(ParkingTicket ticket) {
     return false; // Não há vagas disponíveis
 }
 
-// void System_RemoveTicket(const char* plate) {
-//     for (uint8_t i = 0; i < MAX_TICKETS; i++) {
-//         if (strcmp(vagas[i].plate, plate) == 0) { // Verifica se a placa corresponde
-//             vagas[i].plate[0] = '\0'; // Marca a vaga como vazia
-//             return; // Ticket removido com sucesso
-//         }
-//     }
-// }
-
 void System_RemoveTicket(ParkingTicket* ticket) {
     ticket->plate[0] = '\0';
 }
@@ -75,7 +66,7 @@ void System_ImprimirComprovante(ParkingTicket* ticket) {
 }
 
 void onPaymentAccepted(ParkingTicket* ticket, uint8_t modalidade) {
-    DrawMessage("PAGAMENTO ACEITO", 2000, &system_state);
+    DrawMessage(PSTR("PAGAMENTO ACEITO"), 2000, &system_state);
     system_state.valor_inserido = 0;
 
     System_UpgradeTicket(ticket, system_state.modalidade_atual);
@@ -93,10 +84,10 @@ void onPaymentResult(char status) {
     if (status == 'S') {
         onPaymentAccepted(system_state.current_ticket, system_state.modalidade_atual);
     } else if (status == 'I') {
-        DrawMessage("SALDO INSUFICIENTE", 2000, &system_state);
+        DrawMessage(PSTR("SALDO INSUFICIENTE"), 2000, &system_state);
         System_SetScreen(SCREEN_PAGAMENTO);
     } else {
-        DrawMessage("SENHA INVALIDA", 2000, &system_state);
+        DrawMessage(PSTR("SENHA INVALIDA"), 2000, &system_state);
         System_SetScreen(SCREEN_PAGAMENTO);
     }
 }
@@ -110,7 +101,7 @@ void onTimeReceived(uint8_t dia, uint8_t mes, uint16_t ano, uint8_t hora, uint8_
 
 void onViaStatus(uint8_t via_id, const char* placa) {
     // Pode ser uma placa de um carro que estacionou ou que saiu do estacionamento.
-    uint32_t current_time = get_millis();
+    uint16_t current_time = (uint16_t)(get_millis()/1000.0f);
 
     ParkingTicket* ticket = System_FindTicket(placa);
 
@@ -120,12 +111,12 @@ void onViaStatus(uint8_t via_id, const char* placa) {
         strcpy(newTicket.plate, placa);
         newTicket.via = via_id;
         
-        newTicket.expiration_time = 0;
+        newTicket.expiration_time = current_time + TEMPO_DE_TOLERANCIA;
         newTicket.is_pcd_idoso = is_pcd_idoso(placa);
 
         if (!System_AddTicket(newTicket)) {
             // Faltou espaço no MAX_TICKETS.
-            Serial_Debug("Espaço insuficiente para adicionar a placa.\n");
+            // Serial_Debug("Espaço insuficiente para adicionar a placa.\n");
         }
     } else {    // O carro saiu da vaga.
         if (ticket->expiration_time < current_time) {
@@ -287,10 +278,10 @@ void System_UpgradeTicket(ParkingTicket* ticket, uint8_t new_modality) {
 
     // Aplica a matemática do recálculo
     if (duration_ms == 0xFFFFFFFF) {
-        ticket->expiration_time = 0xFFFFFFFF; // Nunca expira
+        ticket->expiration_time = (uint16_t)(0xFFFF); // Nunca expira
     } else {
         // O novo limite é o momento em que estacionou + o novo tempo total comprado
-        ticket->expiration_time = ticket->start_time + duration_ms;
+        ticket->expiration_time = ticket->start_time + duration_ms/1000;
     }
     return; // Ticket atualizado com sucesso
 }

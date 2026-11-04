@@ -85,3 +85,10 @@ void clear_display() {
     display_send_comand_data(0x01, 0);   // comando para limpar a tela
     _delay_ms(2);                // delay recomendado no datasheet
 }
+
+void display_send_text_P(PGM_P str) {
+    char c;
+    while ((c = pgm_read_byte(str++)) != '\0') {
+        display_send_comand_data(c, 1);
+    }
+}

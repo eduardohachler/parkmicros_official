@@ -63,3 +63,7 @@ char MapKeyToChar(unsigned int tecla) {
     
     return '\0'; // Nenhuma tecla válida detectada
 }
+
+uint16_t get_seconds() {
+    return (uint16_t)(get_millis()/1000);
+}
