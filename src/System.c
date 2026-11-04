@@ -137,6 +137,7 @@ void onCardInserted(const char* cartao) {
     if (system_state.current_screen == SCREEN_PAGAMENTO) {  // definitivamente só deve aceitar o cartão na tela de aguardar pagamento
         ProcessKey_SetCartao(cartao);
         System_SetScreen(SCREEN_CARTAO_SENHA);
+        Comms_SendSimpleAck('C');
     }
 }
 

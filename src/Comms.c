@@ -262,7 +262,7 @@ void Comms_SendEstacionamentoRegistrado(ParkingTicket* ticket) {
 
 void Comms_SendReqPagCartao(const char* numero_cartao, const char* senha_cartao, const char* valor) {
     Serial_SendString("PP");
-    Serial_SendChar(14); // novo
+    Serial_SendChar((char)14U); // novo
     Serial_SendString(numero_cartao);
     Serial_SendString(senha_cartao);
     Serial_SendString(valor);
