@@ -141,3 +141,11 @@ void DrawScreen_AdminMultas(SystemState* state) {
 void DrawScreen_AdminFeriado(SystemState* state) {
     DrawGenericInput(PSTR("FERIADO (DDMM)"), (char*)state->text_buffer, false);
 }
+
+void DrawScreen_DesejaComprovante(SystemState* state) {
+    clear_display();
+    display_set_cursor_position(1, 0);
+    display_send_text_P(PSTR("IMPRIMIR RECIBO?"));
+    display_set_cursor_position(2, 0);
+    display_send_text_P(PSTR("1) SIM    2) NAO"));
+}

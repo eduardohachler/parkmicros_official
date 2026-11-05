@@ -67,3 +67,36 @@ char MapKeyToChar(unsigned int tecla) {
 uint16_t get_seconds() {
     return (uint16_t)(get_millis()/1000);
 }
+
+char lista_cartao_virtual[5][8] = {
+    "WCC9850",
+    "PIN0C20",
+    "CAR0230",
+    "VIR7960",
+    "PAR8320" 
+};
+
+// como todo o nosso programa funciona em centavos, usaremos centavos, sem vírgula, para não ter problemas de arredondamento
+uint16_t saldo_cartao_virtual_centavos[5] = {
+    5000, // R$ 50,00
+    2000, // R$ 20,00
+    3000,
+    6000,
+    2000 
+};
+
+// Retorna 1 - Sucesso, 2 - Sem Crédito e 0 - Não possui cartão virtual
+uint8_t Misc_ProcessVirtualCard(const char* plate, uint16_t cents) {
+    for (uint8_t i = 0; i < 5; i++) {
+        if (strcmp(plate, lista_cartao_virtual[i]) == 0) {
+            if (saldo_cartao_virtual_centavos[i] >= cents) {
+                saldo_cartao_virtual_centavos[i] -= cents;  // será debitado da conta
+                return 1; // Pagamento bem-sucedido
+            } else {
+                return 2; // Saldo insuficiente
+            }
+        }
+    }
+    return 0; // Cartão não encontrado
+}
+

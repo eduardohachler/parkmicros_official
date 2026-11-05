@@ -70,11 +70,12 @@ void onPaymentAccepted(ParkingTicket* ticket, uint8_t modalidade) {
     System_UpgradeTicket(ticket, system_state.modalidade_atual);
     Comms_SendEstacionamentoRegistrado(ticket);
 
-    System_ImprimirComprovante(ticket);
+    // System_ImprimirComprovante(ticket);
 
     system_state.text_buffer[0] = '\0';
     system_state.valor_pagar[0] = '\0';
-    System_SetScreen(SCREEN_RELOGIO);
+    // System_SetScreen(SCREEN_RELOGIO);
+    System_SetScreen(SCREEN_DESEJA_COMPROVANTE);
 }
 
 
@@ -103,26 +104,41 @@ void onViaStatus(uint8_t via_id, const char* placa) {
 
     ParkingTicket* ticket = System_FindTicket(placa);
 
-    if (ticket == NULL) {   // O carro estacionou.
+    // if (ticket == NULL) {   // O carro estacionou.
+    //     ParkingTicket newTicket = {0};
+    //     newTicket.start_time = current_time;
+    //     strcpy(newTicket.plate, placa);
+    //     newTicket.via = via_id;
+        
+    //     newTicket.expiration_time = current_time + TEMPO_DE_TOLERANCIA;
+    //     newTicket.is_pcd_idoso = is_pcd_idoso(placa);
+
+    //     if (!System_AddTicket(newTicket)) {
+    //         // Faltou espaço no MAX_TICKETS.
+    //         // Serial_Debug("Espaço insuficiente para adicionar a placa.\n");
+    //     }
+    // } else {    // O carro saiu da vaga.
+    //     if (ticket->expiration_time < current_time) {
+    //         // O tempo expirou.
+    //         // Aqui entraria a multa cabeluda, mas, desta vez, deixaremos eles livres.
+    //     }
+
+    //     System_RemoveTicket(ticket);
+    // }
+    if (ticket == NULL) {   // O carro estacionou (Criado via PC)
         ParkingTicket newTicket = {0};
         newTicket.start_time = current_time;
         strcpy(newTicket.plate, placa);
         newTicket.via = via_id;
         
-        newTicket.expiration_time = current_time + TEMPO_DE_TOLERANCIA;
+        // 5 minutos (300 seg) de tolerância para caminhar até a máquina e pagar
+        newTicket.expiration_time = current_time + 300; 
+        
+        // Usa o 7 (que cabe nos 3 bits) como flag de "Ticket Pendente de Pagamento"
+        newTicket.modalidade = 7; 
+        
         newTicket.is_pcd_idoso = is_pcd_idoso(placa);
-
-        if (!System_AddTicket(newTicket)) {
-            // Faltou espaço no MAX_TICKETS.
-            // Serial_Debug("Espaço insuficiente para adicionar a placa.\n");
-        }
-    } else {    // O carro saiu da vaga.
-        if (ticket->expiration_time < current_time) {
-            // O tempo expirou.
-            // Aqui entraria a multa cabeluda, mas, desta vez, deixaremos eles livres.
-        }
-
-        System_RemoveTicket(ticket);
+        System_AddTicket(newTicket);
     }
 
 }
@@ -259,7 +275,7 @@ void System_VerifyIrregularities() {
     for (uint8_t i = 0; i < MAX_TICKETS; i++) {
         if (vagas[i].plate[0] == '\0') continue;
 
-        if (vagas[i].expiration_time != 0xFFFF && current_time >= vagas[i].expiration_time) {
+        if (vagas[i].expiration_time != 0xFFFF && (current_time >= vagas[i].expiration_time + 180)) {
             vagas[i].irregular = 1;
             any_irregular = 1;
         } else {
@@ -362,6 +378,10 @@ void System_SetScreen(Screen screen) {
         case SCREEN_ADMIN_BLOQUEIO:
             current_ProcessKey = ProcessKey_AdminBloqueio;
             current_DrawScreen = DrawScreen_AdminBloqueio;
+            break;
+        case SCREEN_DESEJA_COMPROVANTE:
+            current_ProcessKey = ProcessKey_DesejaComprovante;
+            current_DrawScreen = DrawScreen_DesejaComprovante;
             break;
         default:
             break;

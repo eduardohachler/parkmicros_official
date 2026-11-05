@@ -81,7 +81,7 @@ void ProcessKey_DigitarPlaca(unsigned int tecla, SystemState* system_state) {   
     // Se for só INPUT_WAITING, ele só atualiza a tela para mostrar a nova letra
     system_state->update_display = 1;
 }
-
+/*
 void ProcessKey_EscolherModalidade (unsigned int tecla, SystemState* state) { 
     if (IS_KEY_SET(tecla, MK_KB)) { // Volta
         System_SetScreen(SCREEN_DIGITAR_PLACA); return; 
@@ -152,6 +152,80 @@ void ProcessKey_EscolherModalidade (unsigned int tecla, SystemState* state) {
         } else {
             System_SetScreen(SCREEN_PAGAMENTO);
         }
+    }
+}
+*/
+
+// Função auxiliar para retornar o preço (em centavos) de uma modalidade
+static uint16_t calcular_preco(uint8_t mod, SystemState* state) {
+    if (state->current_ticket->is_pcd_idoso) {
+        if (mod == 0) return 0;
+        if (mod == 1) return 200;
+        if (mod == 2 || mod == 3) return 350;
+        if (mod == 4) return 450;
+    } else {
+        if (state->dia_semana == 6) { // Sábado
+            if (mod == 0) return 150;
+            if (mod == 1) return 250;
+            if (mod == 2 || mod == 3) return 400; // 1h30 e 2h são R$ 4,00
+        } else { // Segunda a Sexta
+            if (mod == 0) return 250;
+            if (mod == 1) return 350;
+            if (mod == 2) return 450;
+            if (mod == 3) return 600;
+        }
+    }
+    return 0;
+}
+
+void ProcessKey_EscolherModalidade(unsigned int tecla, SystemState* state) { 
+    if (IS_KEY_SET(tecla, MK_KB)) { // Volta
+        System_SetScreen(SCREEN_DIGITAR_PLACA); return; 
+    }
+
+    if (state->dia_semana == 0 || Date_IsFeriado(rtc_dia, rtc_mes)) {
+        strcpy((char*)state->valor_pagar, "0");
+        state->modalidade_atual = 4;
+        onCoinInserted(0);
+        return;
+    }
+
+    uint8_t nova_mod = 0xFF;
+
+    // Identifica qual tecla foi apertada
+    if (IS_KEY_SET(tecla, MK_K1)) nova_mod = 0;
+    else if (IS_KEY_SET(tecla, MK_K2)) nova_mod = 1;
+    else if (IS_KEY_SET(tecla, MK_K3)) nova_mod = state->current_ticket->is_pcd_idoso ? 3 : 2;
+    else if (IS_KEY_SET(tecla, MK_K4)) nova_mod = state->current_ticket->is_pcd_idoso ? 4 : 3;
+    else return; // Tecla inválida
+
+    // Se a modalidade salva for 7, significa que o carro acabou de estacionar e não pagou nada ainda
+    if (state->current_ticket->modalidade != 7) { 
+        
+        // Impede de comprar um tempo menor ou igual ao que já tem
+        if (nova_mod <= state->current_ticket->modalidade) {
+            DrawMessage(PSTR("TEMPO JA PAGO"), 2000, state);
+            return;
+        }
+        
+        // MATEMÁTICA DO UPGRADE: Subtrai o que ele já pagou
+        uint16_t preco_novo = calcular_preco(nova_mod, state);
+        uint16_t preco_antigo = calcular_preco(state->current_ticket->modalidade, state);
+        uint16_t diferenca = preco_novo - preco_antigo;
+        
+        itoa(diferenca, (char*)state->valor_pagar, 10);
+    } else {
+        // Primeira vez pagando, cobra o valor cheio
+        uint16_t preco_novo = calcular_preco(nova_mod, state);
+        itoa(preco_novo, (char*)state->valor_pagar, 10);
+    }
+
+    state->modalidade_atual = nova_mod;
+
+    if (strcmp((char*)state->valor_pagar, "0") == 0) {
+        onCoinInserted(0); // Gratuito, aprova direto
+    } else {
+        System_SetScreen(SCREEN_PAGAMENTO);
     }
 }
 
@@ -333,5 +407,18 @@ void ProcessKey_CartaoSenha(unsigned int tecla, SystemState* state) {
     }
     else {
         state->update_display = 1;      // atualiza a tela a cada asterisco digitado
+    }
+}
+
+void ProcessKey_DesejaComprovante(unsigned int tecla, SystemState* state) {
+    if (IS_KEY_SET(tecla, MK_K1)) { // Usuário apertou 1 (SIM)
+        System_ImprimirComprovante(state->current_ticket);
+        DrawMessage(PSTR("IMPRIMINDO..."), 2000, state);
+        System_SetScreen(SCREEN_RELOGIO);
+        state->current_ticket = NULL; // Limpa o ticket ativo
+    }
+    else if (IS_KEY_SET(tecla, MK_K2) || IS_KEY_SET(tecla, MK_KB)) { // NAO ou Voltar
+        System_SetScreen(SCREEN_RELOGIO);
+        state->current_ticket = NULL; // Limpa o ticket ativo
     }
 }

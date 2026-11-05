@@ -30,3 +30,5 @@ void ProcessKey_AdminFeriado(unsigned int tecla, SystemState* state);
 char* ProcessKey_GetSenhaCartao();
 
 void ProcessKey_AdminBloqueio(unsigned int tecla, SystemState* state);
+
+void ProcessKey_DesejaComprovante(unsigned int tecla, SystemState* state);

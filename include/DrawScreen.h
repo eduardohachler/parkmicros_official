@@ -26,3 +26,5 @@ void DrawScreen_AdminMultas(SystemState* state);
 void DrawScreen_AdminFeriado(SystemState* state);
 
 void DrawScreen_AdminBloqueio(SystemState* state);
+
+void DrawScreen_DesejaComprovante(SystemState* state);
