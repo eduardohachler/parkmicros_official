@@ -20,7 +20,8 @@ typedef enum {
     SCREEN_ADMIN_MENU,
     SCREEN_ADMIN_HORA,
     SCREEN_ADMIN_MULTAS,
-    SCREEN_ADMIN_FERIADO
+    SCREEN_ADMIN_FERIADO,
+    SCREEN_ADMIN_BLOQUEIO
 } Screen;
 
 typedef struct {
@@ -43,6 +44,8 @@ typedef struct {
     uint8_t dia_semana : 3; // 0 - Domingo, 1 - Segundo, ... 6 - Sábado, precisa de 3 bits
     uint8_t show_message : 1; // 1 bit para indicar se uma mensagem deve ser mostrada no display. Quando uma mensagem é mostrada, essa flag é setada para 1. O display só será atualizado quando essa flag estiver em 1, e após a atualização, ela volta para 0.
     uint8_t modalidade_atual : 3;
+    uint8_t is_blocked : 1;
+    uint8_t is_holiday : 1;
     uint8_t text_buffer[12]; // buffer para armazenar o texto a ser exibido no display. Me parece que não é necessário mais de 8 bytes.
     uint32_t message_expiration_time; // tempo de expiração da mensagem a ser exibida no display, em milissegundos desde o boot do sistema. Quando uma mensagem é mostrada, essa variável é setada para o tempo atual + a duração da mensagem. O display só será atualizado quando o tempo atual for maior ou igual a essa variável.
     uint8_t valor_pagar[4]; // valor a ser pago pelo estacionamento, em centavos. Quando o tempo de estacionamento é selecionado, essa variável é setada para o valor correspondente. O valor a ser pago só será cobrado quando o pagamento for realizado.
@@ -52,9 +55,6 @@ typedef struct {
 } SystemState; // 27 bytes
 
 extern SystemState system_state;
-
-extern uint8_t feriado_dia;
-extern uint8_t feriado_mes;
 
 // ========================================================================
 // GERENCIAMENTO DO SISTEMA E VAGAS

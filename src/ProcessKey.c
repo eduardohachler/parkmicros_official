@@ -13,7 +13,7 @@
 
 extern const char lista_placas_especiais[5][8];
 
-extern volatile uint8_t rtc_dia, rtc_mes;
+extern volatile uint8_t rtc_dia, rtc_mes, rtc_horas;
 
 void ProcessKey_Relogio(unsigned int tecla, SystemState* state) {
     System_SetScreen(SCREEN_DIGITAR_PLACA);
@@ -31,6 +31,12 @@ void ProcessKey_DigitarPlaca(unsigned int tecla, SystemState* system_state) {   
         if (strlen((char*)system_state->text_buffer) == 7) {
             // Lógica de validação
             if (plate_validation((char*)system_state->text_buffer)) {
+                if (system_state->is_blocked) {
+                    DrawMessage(PSTR("DIA BLOQUEADO"), 2000, system_state);
+                    system_state->text_buffer[0] = '\0';
+                    System_SetScreen(SCREEN_RELOGIO);
+                    return;
+                }
                 ParkingTicket* ticket = System_FindTicket((const char*)system_state->text_buffer);
 
                 // if (ticket == NULL) { // Caso o ticket não tenha sido recebido pelo sistema.
@@ -43,7 +49,15 @@ void ProcessKey_DigitarPlaca(unsigned int tecla, SystemState* system_state) {   
                     DrawMessage(PSTR("Ticket nao registrado"), 2000, system_state);
                 } else {
                     system_state->current_ticket = ticket;
-                    System_SetScreen(SCREEN_ESCOLHER_MODALIDADE);
+                    // VERIFICAÇÃO DE FERIADO / DOMINGO / FORA DE HORÁRIO COMERCIAL:
+                    if (system_state->is_holiday || system_state->dia_semana == 0 || rtc_horas < 8 || rtc_horas >= 18) {
+                        strcpy((char*)system_state->valor_pagar, "0");
+                        system_state->modalidade_atual = 4; // Modalidade 4 = Ilimitado
+                        onCoinInserted(0); // Aprova na hora, envia "PE<placa>4" e imprime comprovante!
+                    } else {
+                        // Dia normal em horário comercial: vai escolher 30min, 1h, 1h30 ou 2h
+                        System_SetScreen(SCREEN_ESCOLHER_MODALIDADE);
+                    }
                 }
 
             } else {
@@ -73,9 +87,9 @@ void ProcessKey_EscolherModalidade (unsigned int tecla, SystemState* state) {
         System_SetScreen(SCREEN_DIGITAR_PLACA); return; 
     }
 
-    if (state->dia_semana == 0 || (rtc_dia == feriado_dia && rtc_mes == feriado_mes)) {       // domingos ou feriados grátis
+    if (state->dia_semana == 0 || Date_IsFeriado(rtc_dia, rtc_mes)) {
         strcpy((char*)state->valor_pagar, "0");
-        state->modalidade_atual = 4;    // nesses casos deixaremos ilimitado
+        state->modalidade_atual = 4;
         onCoinInserted(0);
         return;
     }
@@ -172,10 +186,10 @@ void ProcessKey_AdminSenha (unsigned int tecla, SystemState* state) {
 }
 
 void ProcessKey_AdminMenu(unsigned int tecla, SystemState* state) {
-    if (IS_KEY_SET(tecla, MK_KB)) {     //opção para voltar (B)
+    if (IS_KEY_SET(tecla, MK_KB)) {
         System_SetScreen(SCREEN_RELOGIO);
     }
-    else if (IS_KEY_SET(tecla, MK_K1)){ // 1 Hora
+    else if (IS_KEY_SET(tecla, MK_K1)) {
         state->text_buffer[0] = '\0';
         System_SetScreen(SCREEN_ADMIN_HORA);
     }
@@ -183,7 +197,12 @@ void ProcessKey_AdminMenu(unsigned int tecla, SystemState* state) {
         System_SetScreen(SCREEN_ADMIN_MULTAS);
     }
     else if (IS_KEY_SET(tecla, MK_K3)) {
+        state->text_buffer[0] = '\0';
         System_SetScreen(SCREEN_ADMIN_FERIADO);
+    }
+    else if (IS_KEY_SET(tecla, MK_K4)) {
+        state->text_buffer[0] = '\0';
+        System_SetScreen(SCREEN_ADMIN_BLOQUEIO);
     }
 }
 
@@ -223,19 +242,60 @@ void ProcessKey_AdminMultas(unsigned int tecla, SystemState* state) {
     }
 }
 
+static bool parse_ddmm(const char* buffer, uint8_t* dia, uint8_t* mes) {
+    if (strlen(buffer) != 4) return false;
+    char buf[3] = {buffer[0], buffer[1], '\0'};
+    *dia = atoi(buf);
+    buf[0] = buffer[2];
+    buf[1] = buffer[3];
+    *mes = atoi(buf);
+    return (*dia >= 1 && *dia <= 31 && *mes >= 1 && *mes <= 12);
+}
+
 void ProcessKey_AdminFeriado(unsigned int tecla, SystemState* state) {
     InputResult res = ProcessNumericInput(tecla, (char*)state->text_buffer, 4);
 
     if (res == INPUT_CANCELLED) {
+        state->text_buffer[0] = '\0';
         System_SetScreen(SCREEN_ADMIN_MENU);
     } else if (res == INPUT_CONFIRMED) {
-        if (strlen((char*)state->text_buffer) == 4) {
-            char buf[3];
-            strncpy(buf, (char*)&state->text_buffer[0], 2); buf[2] = '\0'; feriado_dia = atoi(buf);
-            strncpy(buf, (char*)&state->text_buffer[2], 2); buf[2] = '\0'; feriado_mes = atoi(buf);
-
-            DrawMessage(PSTR("FERIADO SALVO"), 2000, state);
+        uint8_t dia, mes;
+        if (parse_ddmm((char*)state->text_buffer, &dia, &mes)) {
+            uint8_t status = Date_ToggleFeriado(dia, mes);
+            if (status == 1)      DrawMessage(PSTR("FERIADO SALVO"), 2000, state);
+            else if (status == 2) DrawMessage(PSTR("FERIADO REMOVIDO"), 2000, state);
+            else                  DrawMessage(PSTR("MEMORIA CHEIA"), 2000, state);
+            state->is_holiday = Date_IsFeriado(rtc_dia, rtc_mes);
+            state->text_buffer[0] = '\0';
             System_SetScreen(SCREEN_ADMIN_MENU);
+        } else {
+            DrawMessage(PSTR("DATA INVALIDA"), 2000, state);
+            state->text_buffer[0] = '\0';
+        }
+    } else {
+        state->update_display = 1;
+    }
+}
+
+void ProcessKey_AdminBloqueio(unsigned int tecla, SystemState* state) {
+    InputResult res = ProcessNumericInput(tecla, (char*)state->text_buffer, 4);
+
+    if (res == INPUT_CANCELLED) {
+        state->text_buffer[0] = '\0';
+        System_SetScreen(SCREEN_ADMIN_MENU);
+    } else if (res == INPUT_CONFIRMED) {
+        uint8_t dia, mes;
+        if (parse_ddmm((char*)state->text_buffer, &dia, &mes)) {
+            uint8_t status = Date_ToggleBloqueio(dia, mes);
+            if (status == 1)      DrawMessage(PSTR("BLOQUEIO SALVO"), 2000, state);
+            else if (status == 2) DrawMessage(PSTR("BLOQ. REMOVIDO"), 2000, state);
+            else                  DrawMessage(PSTR("MEMORIA CHEIA"), 2000, state);
+
+            state->text_buffer[0] = '\0';
+            System_SetScreen(SCREEN_ADMIN_MENU);
+        } else {
+            DrawMessage(PSTR("DATA INVALIDA"), 2000, state);
+            state->text_buffer[0] = '\0';
         }
     } else {
         state->update_display = 1;

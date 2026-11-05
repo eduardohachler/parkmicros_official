@@ -14,15 +14,13 @@
 
 SystemState system_state = {0};
 uint32_t ultimo_tempo_onda = 0;
-
-uint8_t feriado_dia = 0;    // variáveis para os feriados
-uint8_t feriado_mes = 0;
-
 typedef void (*DrawScreen_t)(SystemState*);
 typedef void (*ProcessKey_t)(unsigned int, SystemState*);
 
 DrawScreen_t current_DrawScreen = NULL;
 ProcessKey_t current_ProcessKey = NULL;
+
+extern uint8_t rtc_horas;
 
 ParkingTicket vagas[MAX_TICKETS] = {0}; // Inicializa todas as vagas como vazias. 50 * 17 bytes = 850 bytes.
 
@@ -247,18 +245,24 @@ void System_Init() {
 }
 
 void System_VerifyIrregularities() {
-    uint32_t current_time = get_millis();
+    // Se for feriado, bloqueado, domingo ou fora das 8h-18h, não há multas:
+    if (system_state.is_holiday || system_state.is_blocked || 
+        system_state.dia_semana == 0 || rtc_horas < 8 || rtc_horas >= 18) {
+        system_state.alarm_active = 0;
+        PORTB &= ~(1 << PB5);
+        return;
+    }
+
+    uint16_t current_time = get_seconds();
     bool any_irregular = 0;
 
     for (uint8_t i = 0; i < MAX_TICKETS; i++) {
-        // Pula vagas vazias.
         if (vagas[i].plate[0] == '\0') continue;
 
-        if (current_time >= (vagas[i].expiration_time + 180000)) { // Tempo de expiração + 3 minutos
+        if (vagas[i].expiration_time != 0xFFFF && current_time >= vagas[i].expiration_time) {
             vagas[i].irregular = 1;
             any_irregular = 1;
-        }
-        else {
+        } else {
             vagas[i].irregular = 0;
         }
     }
@@ -354,6 +358,10 @@ void System_SetScreen(Screen screen) {
         case SCREEN_ADMIN_FERIADO:
             current_ProcessKey = ProcessKey_AdminFeriado;
             current_DrawScreen = DrawScreen_AdminFeriado;
+            break;
+        case SCREEN_ADMIN_BLOQUEIO:
+            current_ProcessKey = ProcessKey_AdminBloqueio;
+            current_DrawScreen = DrawScreen_AdminBloqueio;
             break;
         default:
             break;

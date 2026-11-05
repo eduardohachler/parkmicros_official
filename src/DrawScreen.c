@@ -107,7 +107,11 @@ void DrawScreen_AdminMenu(SystemState* state) {
     display_send_text_P(PSTR("1)HORA 2)MULTAS"));
 
     display_set_cursor_position(2, 0);
-    display_send_text_P(PSTR("3)FERIADO B)SAIR"));
+    display_send_text_P(PSTR("3)FER 4)BLOQ B)X"));
+}
+
+void DrawScreen_AdminBloqueio(SystemState* state) {
+    DrawGenericInput(PSTR("BLOQUEIO (DDMM)"), (char*)state->text_buffer, false);
 }
 
 void DrawScreen_AdminHora(SystemState* state) {

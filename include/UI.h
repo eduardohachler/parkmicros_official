@@ -15,7 +15,7 @@ typedef enum {
 InputResult ProcessInputPlaca(unsigned int tecla, char* buffer, uint8_t max_len);
 InputResult ProcessNumericInput(unsigned int tecla, char* buffer, uint8_t max_len);
 
-void DrawGenericInput(const char* titulo, const char* buffer, bool is_password);
+void DrawGenericInput(PGM_P titulo, const char* buffer, bool is_password);
 
 void DrawLoopText(const char* text, uint8_t row, uint32_t current_time, bool first_screen_draw);
 
