@@ -11,7 +11,7 @@ const char lista_placas_especiais[5][8] PROGMEM = { // const para não salvar na
 bool is_pcd_idoso(const char* plate) {
     for (uint8_t i = 0; i < 5; i++) {
         // strcmp_P(ponteiro_na_ram, ponteiro_na_progmem)
-        if (strcmp_P(plate, lista_placas_especiais[i]) == 0) {
+        if (strncmp_P(plate, lista_placas_especiais[i], 7) == 0) {
             return true;
         }
     }
