@@ -121,3 +121,5 @@ void System_UpdateTime(uint32_t current_time);
 void System_CheckCoins(void);
 
 ParkingTicket* System_FindTicket(const char* plate);
+
+int8_t System_TryVirtualCardPayment(const char* plate, uint16_t amount);

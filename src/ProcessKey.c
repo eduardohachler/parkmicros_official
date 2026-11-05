@@ -223,9 +223,27 @@ void ProcessKey_EscolherModalidade(unsigned int tecla, SystemState* state) {
     state->modalidade_atual = nova_mod;
 
     if (strcmp((char*)state->valor_pagar, "0") == 0) {
-        onCoinInserted(0); // Gratuito, aprova direto
+        onCoinInserted(0); // Gratuito (Feriado, Domingo, PCD), aprova direto
     } else {
-        System_SetScreen(SCREEN_PAGAMENTO);
+        // Verifica se a placa possui o benefício do débito automático
+        uint16_t valor_a_pagar = atoi((char*)state->valor_pagar);
+        int8_t status_cartao = System_TryVirtualCardPayment(state->current_ticket->plate, valor_a_pagar);
+        
+        if (status_cartao == 1) {
+            // Sucesso! A função já abateu o saldo e mudou a tela para SCREEN_DESEJA_COMPROVANTE
+            return;
+        } 
+        else if (status_cartao == -1) {
+            // Cartão cadastrado, mas sem saldo
+            DrawMessage(PSTR("SEM CREDITO"), 2000, state);
+            
+            // Permite que o motorista pague a dívida no dinheiro/cartão físico
+            System_SetScreen(SCREEN_PAGAMENTO); 
+        }
+        else {
+            // A placa não possui cartão virtual. Segue o fluxo normal cobrando moedas/cartão físico.
+            System_SetScreen(SCREEN_PAGAMENTO);
+        }
     }
 }
 

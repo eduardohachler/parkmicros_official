@@ -2,6 +2,15 @@
 #include <avr/pgmspace.h>
 #include <stdbool.h>
 
+#define NUM_CARTOES_VIRTUAIS 5
+
+typedef struct {
+    char plate[8];
+    uint16_t saldo_centavos;
+} CartaoVirtual;
+
+CartaoVirtual cartoes_virtuais[NUM_CARTOES_VIRTUAIS];
+
 extern const char lista_placas_especiais[5][8] PROGMEM;
 
 bool is_pcd_idoso(const char* plate);

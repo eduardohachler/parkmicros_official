@@ -431,6 +431,24 @@ void System_CheckCoins(void) {
     }
 }
 
-
+int8_t System_TryVirtualCardPayment(const char* plate, uint16_t amount) {
+    for (uint8_t i = 0; i < NUM_CARTOES_VIRTUAIS; i++) {
+        // Se a placa estiver cadastrada na lista de cartões virtuais
+        if (strcmp(cartoes_virtuais[i].plate, plate) == 0) {
+            
+            // Verifica se tem limite suficiente
+            if (cartoes_virtuais[i].saldo_centavos >= amount) {
+                cartoes_virtuais[i].saldo_centavos -= amount; // Debita o saldo
+                
+                // Força a aprovação e já encaminha para a tela de impressão do comprovante
+                onPaymentAccepted(system_state.current_ticket, system_state.modalidade_atual);
+                return 1; // Sucesso
+            } else {
+                return -1; // Cartão existe, mas o saldo é insuficiente
+            }
+        }
+    }
+    return 0; // A placa não possui cartão virtual
+}
 
 
