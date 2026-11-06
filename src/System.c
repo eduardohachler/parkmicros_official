@@ -20,7 +20,7 @@ typedef void (*ProcessKey_t)(unsigned int, SystemState*);
 DrawScreen_t current_DrawScreen = NULL;
 ProcessKey_t current_ProcessKey = NULL;
 
-extern uint8_t rtc_horas;
+extern uint8_t rtc_horas, rtc_dia;
 
 ParkingTicket vagas[MAX_TICKETS] = {0}; // Inicializa todas as vagas como vazias. 50 * 17 bytes = 850 bytes.
 
@@ -153,6 +153,7 @@ void onViaStatus(uint8_t via_id, const char* placa) {
         
         // 5 minutos (300 seg) de tolerância inicial baseada no RTC
         newTicket.expiration_time = current_time + 300; 
+        newTicket.dia_criacao = rtc_dia;
         newTicket.pendente_pagamento = 1;
         newTicket.modalidade = 0; 
         newTicket.is_pcd_idoso = is_pcd_idoso(placa);
@@ -310,6 +311,13 @@ void System_VerifyIrregularities() {
 
     for (uint8_t i = 0; i < MAX_TICKETS; i++) {
         if (vagas[i].plate[0] == '\0') continue;
+
+        // Se o admin pulou de dia (ou o carro dormiu na vaga), o ticket já era.
+        if (vagas[i].dia_criacao != rtc_dia) {
+            vagas[i].irregular = 1;
+            any_irregular = 1;
+            continue;
+        }
 
         if (vagas[i].expiration_time != 0xFFFF && (current_time >= vagas[i].expiration_time + 180)) {
             vagas[i].irregular = 1;

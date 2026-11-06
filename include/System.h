@@ -30,6 +30,7 @@ typedef struct {
     uint16_t start_time; // tempo de início do estacionamento, em segundos desde o boot do sistema
     uint16_t expiration_time; // tempo de expiração do estacionamento, em segundos
     // Nota: 65536 segundos equivale a 18,2 horas. O suficiente para o expediente.
+    uint8_t dia_criacao;
     uint8_t is_pcd_idoso : 1; // flag para indicar se o estacionamento é de idosos ou PCD
     uint8_t modalidade : 3; // modalidade de estacionamento, 0 = 30 minutos, 1 = 1 hora, 2 = 1 hora e 30 minutos, 3 = 2 horas, 4 = ilimitado
     uint8_t via : 2; // via de estacionamento, 0 = desconhecida, 1 = Osvaldo, 2 = Sarmento, 3 = João Pessoa
