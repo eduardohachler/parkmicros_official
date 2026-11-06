@@ -9,8 +9,25 @@
 
 extern ParkingTicket vagas[];
 
+// void DrawScreen_Relogio(SystemState* state) {
+//     RTC_DrawDate(state);
+//     state->update_display = 1;
+// }
+
 void DrawScreen_Relogio(SystemState* state) {
-    RTC_DrawDate(state);
+    if (System_IsForaDeExpediente()) {
+        // Usa o tempo em milissegundos para piscar a mensagem a cada 2 segundos
+        if ((get_millis() / 2000) % 2 == 0) {
+            clear_display();
+            display_set_cursor_position(1, 0);
+            display_send_text_P(PSTR("FORA DE OPERACAO"));
+            state->first_screen_draw = 1; // Força o relógio a se redesenhar no próximo ciclo
+        } else {
+            RTC_DrawDate(state);
+        }
+    } else {
+        RTC_DrawDate(state);
+    }
     state->update_display = 1;
 }
 
@@ -117,26 +134,6 @@ void DrawScreen_AdminBloqueio(SystemState* state) {
 void DrawScreen_AdminHora(SystemState* state) {
     DrawGenericInput(PSTR("DDMMAAHHMM"), (char*)state->text_buffer, false);
 }
-
-// void DrawScreen_AdminMultas(SystemState* state) {
-//     clear_display();
-//     display_set_cursor_position(1, 0);
-//     display_send_text_P(PSTR("CARROS VENCIDOS:"));
-//     display_set_cursor_position(2, 0);
-
-//     uint8_t encontrado = 0;
-//     for (uint8_t i = 0; i < 50; i++) {
-//         if (vagas[i].plate[0] != '\0' && vagas[i].irregular == 1) {
-//             display_send_text(vagas[i].plate);
-//             encontrado = 1;
-//             break;      // a lógica aqui é de mostrar apenas o primeiro encontrado
-//         }
-//     }
-
-//     if (!encontrado) {
-//         display_send_text_P(PSTR("NENHUM CARRO"));
-//     }
-// }
 
 void DrawScreen_AdminFeriado(SystemState* state) {
     DrawGenericInput(PSTR("FERIADO (DDMM)"), (char*)state->text_buffer, false);

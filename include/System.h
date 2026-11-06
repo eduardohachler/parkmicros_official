@@ -129,3 +129,5 @@ void System_ImprimirComprovante(ParkingTicket* ticket);
 ParkingTicket* System_FindTicket(const char* plate);
 
 int8_t System_TryVirtualCardPayment(const char* plate, uint16_t amount);
+
+bool System_IsForaDeExpediente();

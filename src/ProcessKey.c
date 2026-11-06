@@ -29,35 +29,31 @@ void ProcessKey_DigitarPlaca(unsigned int tecla, SystemState* system_state) {   
         }
         
         if (strlen((char*)system_state->text_buffer) == 7) {
-            // Lógica de validação
+            // Lógica de validação da placa
             if (plate_validation((char*)system_state->text_buffer)) {
+                
+                if (System_IsForaDeExpediente()) {
+                    DrawMessage(PSTR("FORA DO HORARIO"), 2000, system_state);
+                    system_state->text_buffer[0] = '\0';
+                    System_SetScreen(SCREEN_RELOGIO);
+                    return;
+                }
+                
                 if (system_state->is_blocked) {
                     DrawMessage(PSTR("DIA BLOQUEADO"), 2000, system_state);
                     system_state->text_buffer[0] = '\0';
                     System_SetScreen(SCREEN_RELOGIO);
                     return;
                 }
+                
                 ParkingTicket* ticket = System_FindTicket((const char*)system_state->text_buffer);
 
-                // if (ticket == NULL) { // Caso o ticket não tenha sido recebido pelo sistema.
-                //     system_state->is_pcd_idoso = is_pcd_idoso((const char*)system_state->text_buffer);
-                // } NAO FAZ SENTIDO ISSO ACONTECER
-
                 if (ticket == NULL) {
-                    // TO-DO: Verificar o que fazer se o ticket não foi previamente registrado no sistema.
-                    // Serial_Debug("ERRO - ProcessKey_DigitarPlaca: O ticket não está registrado no sistema.\n");
                     DrawMessage(PSTR("Ticket nao registrado"), 2000, system_state);
                 } else {
                     system_state->current_ticket = ticket;
-                    // VERIFICAÇÃO DE FERIADO / DOMINGO / FORA DE HORÁRIO COMERCIAL:
-                    if (system_state->is_holiday || system_state->dia_semana == 0 || rtc_horas < 8 || rtc_horas >= 18) {
-                        strcpy((char*)system_state->valor_pagar, "0");
-                        system_state->modalidade_atual = 4; // Modalidade 4 = Ilimitado
-                        onCoinInserted(0); // Aprova na hora, envia "PE<placa>4" e imprime comprovante!
-                    } else {
-                        // Dia normal em horário comercial: vai escolher 30min, 1h, 1h30 ou 2h
-                        System_SetScreen(SCREEN_ESCOLHER_MODALIDADE);
-                    }
+                    // Se chegou até aqui, é porque está dentro do expediente e o carro está liberado para pagar.
+                    System_SetScreen(SCREEN_ESCOLHER_MODALIDADE);
                 }
 
             } else {

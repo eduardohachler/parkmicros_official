@@ -296,16 +296,13 @@ void System_Init() {
 }
 
 void System_VerifyIrregularities() {
-    // Se for feriado, bloqueado, domingo ou fora das 8h-18h, não há multas:
-    if (system_state.is_holiday || system_state.is_blocked || 
-        system_state.dia_semana == 0 || rtc_horas < 8 || rtc_horas >= 18) {
+    // Se for fora de expediente ou dia bloqueado, desliga o alarme e aborta as multas
+    if (System_IsForaDeExpediente() || system_state.is_blocked) {
         system_state.alarm_active = 0;
         PORTB &= ~(1 << PB5);
         return;
     }
 
-    // uint16_t current_time = get_seconds();
-    // Substitua a chamada do get_seconds() por:
     uint16_t current_time = RTC_GetSecondsSinceMidnight();
     bool any_irregular = 0;
 
@@ -506,6 +503,15 @@ int8_t System_TryVirtualCardPayment(const char* plate, uint16_t amount) {
         }
     }
     return 0; // A placa não possui cartão virtual
+}
+
+bool System_IsForaDeExpediente() {
+    if (system_state.is_holiday) return true; 
+    if (system_state.dia_semana == 0) return true; // Domingo
+    if (rtc_horas < 8) return true; // Antes das 8h (Qualquer dia)
+    if (system_state.dia_semana == 6 && rtc_horas >= 12) return true; // Sábado acaba 12h
+    if (rtc_horas >= 18) return true; // Segunda a sexta acaba 18h
+    return false;
 }
 
 
