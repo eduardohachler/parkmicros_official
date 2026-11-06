@@ -77,11 +77,3 @@ CartaoVirtual cartoes_virtuais[NUM_CARTOES_VIRTUAIS] = {
     {"PAR8320", 2000}  
 };
 
-// como todo o nosso programa funciona em centavos, usaremos centavos, sem vírgula, para não ter problemas de arredondamento
-uint16_t saldo_cartao_virtual_centavos[5] = {
-    5000, // R$ 50,00
-    2000, // R$ 20,00
-    3000,
-    6000,
-    2000 
-};

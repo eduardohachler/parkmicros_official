@@ -5,7 +5,7 @@
 #define UBRR_VALUE 51
 
 // Tamanho do buffer (64 bytes é suficiente para as mensagens mais longas do protocolo)
-#define RX_BUFFER_SIZE 64 
+#define RX_BUFFER_SIZE (64 + 64)
 
 // Variáveis do Buffer Circular
 // Usamos 'volatile' porque elas são alteradas invisivelmente pela interrupção

@@ -51,7 +51,7 @@ void System_RemoveTicket(ParkingTicket* ticket) {
 // Callbacks de recebimento de mensagens pela porta serial.
 // ----------------------------------------------------------
 void System_ImprimirComprovante(ParkingTicket* ticket) {
-    char recibo[64] = "PARKMICROS\r\nPlaca: ";
+    char recibo[64] = " PARKMICROS\r\nPlaca: ";
     strcat(recibo, ticket->plate);
 
     strcat(recibo, "\r\nMod: ");

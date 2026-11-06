@@ -24,5 +24,3 @@ char plate_validation(char plate[]);
 char MapKeyToChar(unsigned int tecla);
 
 uint16_t get_seconds();
-
-uint8_t Misc_ProcessVirtualCard(const char* plate, uint16_t cents);
