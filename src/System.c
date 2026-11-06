@@ -252,7 +252,7 @@ void System_Init() {
 
 void System_VerifyIrregularities() {
     // Se for fora de expediente ou dia bloqueado, desliga o alarme e aborta as multas
-    if (System_IsForaDeExpediente() || system_state.is_blocked) {
+    if (System_IsForaDeExpediente()) {
         system_state.alarm_active = 0;
         PORTB &= ~(1 << PB5);
         return;
@@ -264,16 +264,23 @@ void System_VerifyIrregularities() {
     for (uint8_t i = 0; i < MAX_TICKETS; i++) {
         if (vagas[i].plate[0] == '\0') continue;
 
+        if (system_state.is_blocked && (vagas[i].plate[0] != '\0')) {
+            vagas[i].irregular = 1;
+            if (!vagas[i].is_pcd_idoso)
+                any_irregular = 1;
+        }
         // Se o admin pulou de dia (ou o carro dormiu na vaga), o ticket já era.
         if (vagas[i].dia_criacao != rtc_dia) {
             vagas[i].irregular = 1;
-            any_irregular = 1;
+            if (!vagas[i].is_pcd_idoso)
+                any_irregular = 1;
             continue;
         }
 
         if (vagas[i].expiration_time != 0xFFFF && (current_time >= vagas[i].expiration_time + 180)) {
             vagas[i].irregular = 1;
-            any_irregular = 1;
+            if (!vagas[i].is_pcd_idoso)
+                any_irregular = 1;
         } else {
             vagas[i].irregular = 0;
         }

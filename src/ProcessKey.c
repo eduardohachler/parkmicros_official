@@ -335,7 +335,7 @@ void ProcessKey_AdminMultas(unsigned int tecla, SystemState* state) {
         
         // Varre o array para frente buscando o próximo irregular
         while (next_idx < 50) { 
-            if (vagas[next_idx].plate[0] != '\0' && vagas[next_idx].irregular == 1) {
+            if ((vagas[next_idx].plate[0] != '\0') && (vagas[next_idx].irregular == 1)) {
                 state->multas_idx = next_idx;
                 state->update_display = 1;
                 break;
