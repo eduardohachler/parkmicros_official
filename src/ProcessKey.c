@@ -179,13 +179,6 @@ void ProcessKey_EscolherModalidade(unsigned int tecla, SystemState* state) {
         System_SetScreen(SCREEN_DIGITAR_PLACA); return; 
     }
 
-    // if (state->dia_semana == 0 || Date_IsFeriado(rtc_dia, rtc_mes)) {
-    //     strcpy((char*)state->valor_pagar, "0");
-    //     state->modalidade_atual = 4;
-    //     onCoinInserted(0);
-    //     return;
-    // }
-
     uint8_t nova_mod = 0xFF;
 
     // Identifica qual tecla foi apertada
@@ -194,27 +187,6 @@ void ProcessKey_EscolherModalidade(unsigned int tecla, SystemState* state) {
     else if (IS_KEY_SET(tecla, MK_K3)) nova_mod = state->current_ticket->is_pcd_idoso ? 3 : 2;
     else if (IS_KEY_SET(tecla, MK_K4)) nova_mod = state->current_ticket->is_pcd_idoso ? 4 : 3;
     else return; // Tecla inválida
-
-    // // Se a modalidade salva for 7, significa que o carro acabou de estacionar e não pagou nada ainda
-    // if (state->current_ticket->modalidade != 7) { 
-        
-    //     // Impede de comprar um tempo menor ou igual ao que já tem
-    //     if (nova_mod <= state->current_ticket->modalidade) {
-    //         DrawMessage(PSTR("TEMPO JA PAGO"), 2000, state);
-    //         return;
-    //     }
-        
-    //     // MATEMÁTICA DO UPGRADE: Subtrai o que ele já pagou
-    //     uint16_t preco_novo = calcular_preco(nova_mod, state);
-    //     uint16_t preco_antigo = calcular_preco(state->current_ticket->modalidade, state);
-    //     uint16_t diferenca = preco_novo - preco_antigo;
-        
-    //     itoa(diferenca, (char*)state->valor_pagar, 10);
-    // } else {
-    //     // Primeira vez pagando, cobra o valor cheio
-    //     uint16_t preco_novo = calcular_preco(nova_mod, state);
-    //     itoa(preco_novo, (char*)state->valor_pagar, 10);
-    // }
 
     // Se não estiver pendente de pagamento, significa que é um upgrade
     if (state->current_ticket->pendente_pagamento == 0) { 

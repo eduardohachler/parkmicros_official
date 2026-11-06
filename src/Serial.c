@@ -37,7 +37,7 @@ void Serial_Init(void) {
 #endif
 }
 // ---------------------------------------------------------
-// O CORAÇÃO DO SISTEMA: Interrupção de hardware (dispara sozinha)
+// Interrupção de hardware
 // ---------------------------------------------------------
 ISR(USART_RX_vect) {
     char data = UDR0; // Puxa o byte do registrador físico do ATmega

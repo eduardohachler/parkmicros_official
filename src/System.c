@@ -179,32 +179,6 @@ void onCardInserted(const char* cartao) {
 }
 
 
-// uint32_t getModalityTime(uint8_t modality) {
-//     // Matemática para atualizar o tempo de expiração com base na nova modalidade
-//     uint32_t duration_ms = 0;
-
-//     // Define o tempo total em milissegundos baseado na modalidade do protocolo[cite: 38]
-//     switch (modality) {
-//         case 0: // 30 min (Comum ou Isenção PCD)
-//             duration_ms = 30UL * 60UL * 1000UL; 
-//             break;
-//         case 1: // 1 hora
-//             duration_ms = 60UL * 60UL * 1000UL; 
-//             break;
-//         case 2: // 1h30 (Normal)
-//             duration_ms = 90UL * 60UL * 1000UL; 
-//             break;
-//         case 3: // 2 horas (Limite máximo normal)
-//             duration_ms = 120UL * 60UL * 1000UL; 
-//             break;
-//         case 4: // Ilimitado (Exclusivo PCD/Idoso)
-//             duration_ms = 0xFFFFFFFF; // Valor máximo possível em 32 bits
-//             break;
-//     }
-
-//     return duration_ms;
-// }
-
 // Retorna os segundos diretos (não precisa mais multiplicar por 1000)
 uint16_t getModalitySeconds(uint8_t modality) {
     switch (modality) {
@@ -228,25 +202,6 @@ void onCoinInserted(uint8_t centavos) {     // aqui podemos receber de 8 bits, p
     uint16_t meta_pagamento = atoi((char*)system_state.valor_pagar);
 
     if (system_state.valor_inserido >= meta_pagamento) {
-        // DrawMessage("PAGAMENTO ACEITO", 2000, &system_state);
-        // system_state.valor_inserido = 0;
-
-        // ParkingTicket novo_ticket = {0};
-        // strcpy(novo_ticket.plate, (char*)system_state.text_buffer);
-        // novo_ticket.start_time = get_millis();
-        // novo_ticket.is_pcd_idoso = system_state.is_pcd_idoso;
-        // novo_ticket.modalidade = system_state.modalidade_atual;
-
-        // if (System_AddTicket(novo_ticket)) {
-        //     System_UpgradeTicket(novo_ticket.plate, system_state.modalidade_atual);
-        //     Comms_SendEstacionamentoRegistrado(novo_ticket.plate, system_state.modalidade_atual);
-        
-        //     System_ImprimirComprovante(novo_ticket.plate, system_state.modalidade_atual);
-        // }
-
-        // system_state.text_buffer[0] = '\0';
-        // system_state.valor_pagar[0] = '\0';
-        // System_SetScreen(SCREEN_RELOGIO);
         onPaymentAccepted(system_state.current_ticket, system_state.modalidade_atual);
 
     } else {
@@ -331,22 +286,6 @@ void System_VerifyIrregularities() {
         PORTB &= ~(1 << PB5);
     }
 }
-
-// void System_UpgradeTicket(ParkingTicket* ticket, uint8_t new_modality) {
-//     ticket->modalidade = new_modality; // Atualiza a modalidade
-
-//     // Matemática para atualizar o tempo de expiração com base na nova modalidade
-//     uint32_t duration_ms = getModalityTime(new_modality);
-
-//     // Aplica a matemática do recálculo
-//     if (duration_ms == 0xFFFFFFFF) {
-//         ticket->expiration_time = (uint16_t)(0xFFFF); // Nunca expira
-//     } else {
-//         // O novo limite é o momento em que estacionou + o novo tempo total comprado
-//         ticket->expiration_time = ticket->start_time + duration_ms/1000;
-//     }
-//     return; // Ticket atualizado com sucesso
-// }
 
 void System_UpgradeTicket(ParkingTicket* ticket, uint8_t new_modality) {
     ticket->modalidade = new_modality; 

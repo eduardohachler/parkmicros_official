@@ -9,10 +9,6 @@
 
 extern ParkingTicket vagas[];
 
-// void DrawScreen_Relogio(SystemState* state) {
-//     RTC_DrawDate(state);
-//     state->update_display = 1;
-// }
 
 void DrawScreen_Relogio(SystemState* state) {
     if (System_IsForaDeExpediente()) {
