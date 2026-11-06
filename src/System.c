@@ -277,9 +277,10 @@ void System_VerifyIrregularities() {
             continue;
         }
 
-        if (vagas[i].expiration_time != 0xFFFF && (current_time >= vagas[i].expiration_time + 180)) {
-            vagas[i].irregular = 1;
-            if (!vagas[i].is_pcd_idoso)
+        if (vagas[i].expiration_time != 0xFFFF) {
+            if (current_time >= (vagas[i].expiration_time + 180))
+                vagas[i].irregular = 1;
+            if (!vagas[i].is_pcd_idoso && (current_time >= vagas[i].start_time + 60*60*2))
                 any_irregular = 1;
         } else {
             vagas[i].irregular = 0;
