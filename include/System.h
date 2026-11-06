@@ -34,6 +34,8 @@ typedef struct {
     uint8_t modalidade : 3; // modalidade de estacionamento, 0 = 30 minutos, 1 = 1 hora, 2 = 1 hora e 30 minutos, 3 = 2 horas, 4 = ilimitado
     uint8_t via : 2; // via de estacionamento, 0 = desconhecida, 1 = Osvaldo, 2 = Sarmento, 3 = João Pessoa
     uint8_t irregular : 1; // flag para indicar se o estacionamento é irregular, ou seja, se o tempo de estacionamento expirou e o pagamento não foi realizado
+    uint8_t pendente_pagamento : 1;
+    uint8_t presente_na_varredura : 1;
 } ParkingTicket; // 16 bytes
 
 typedef struct { 

@@ -97,34 +97,13 @@ void onTimeReceived(uint8_t dia, uint8_t mes, uint16_t ano, uint8_t hora, uint8_
     Comms_SendSimpleAck('H');       // manda a resposta 'PH' de volta ao servidor
     System_UpdateDisplay();
 }
-
+/*
 void onViaStatus(uint8_t via_id, const char* placa) {
     // Pode ser uma placa de um carro que estacionou ou que saiu do estacionamento.
     uint16_t current_time = (uint16_t)(get_millis()/1000.0f);
 
     ParkingTicket* ticket = System_FindTicket(placa);
 
-    // if (ticket == NULL) {   // O carro estacionou.
-    //     ParkingTicket newTicket = {0};
-    //     newTicket.start_time = current_time;
-    //     strcpy(newTicket.plate, placa);
-    //     newTicket.via = via_id;
-        
-    //     newTicket.expiration_time = current_time + TEMPO_DE_TOLERANCIA;
-    //     newTicket.is_pcd_idoso = is_pcd_idoso(placa);
-
-    //     if (!System_AddTicket(newTicket)) {
-    //         // Faltou espaço no MAX_TICKETS.
-    //         // Serial_Debug("Espaço insuficiente para adicionar a placa.\n");
-    //     }
-    // } else {    // O carro saiu da vaga.
-    //     if (ticket->expiration_time < current_time) {
-    //         // O tempo expirou.
-    //         // Aqui entraria a multa cabeluda, mas, desta vez, deixaremos eles livres.
-    //     }
-
-    //     System_RemoveTicket(ticket);
-    // }
     if (ticket == NULL) {   // O carro estacionou (Criado via PC)
         ParkingTicket newTicket = {0};
         newTicket.start_time = current_time;
@@ -134,13 +113,56 @@ void onViaStatus(uint8_t via_id, const char* placa) {
         // 5 minutos (300 seg) de tolerância para caminhar até a máquina e pagar
         newTicket.expiration_time = current_time + 300; 
         
-        // Usa o 7 (que cabe nos 3 bits) como flag de "Ticket Pendente de Pagamento"
-        newTicket.modalidade = 7; 
+        // Define explicitamente como pendente, para não poluir a modalidade final
+        newTicket.pendente_pagamento = 1;
+        newTicket.modalidade = 0; // Pode zerar a modalidade provisoriamente
         
         newTicket.is_pcd_idoso = is_pcd_idoso(placa);
         System_AddTicket(newTicket);
     }
 
+}*/
+
+void System_PrepareViaSync(uint8_t via_id) {
+    // Antes da lista do PC chegar, marca todos os carros daquela rua como "ausentes"
+    for (uint8_t i = 0; i < MAX_TICKETS; i++) {
+        if (vagas[i].plate[0] != '\0' && vagas[i].via == via_id) {
+            vagas[i].presente_na_varredura = 0; 
+        }
+    }
+}
+
+void System_FinishViaSync(uint8_t via_id) {
+    for (uint8_t i = 0; i < MAX_TICKETS; i++) {
+        // Se o carro é desta rua, mas o PC não enviou o nome dele, significa que ele foi embora
+        if (vagas[i].plate[0] != '\0' && vagas[i].via == via_id && vagas[i].presente_na_varredura == 0) {
+            System_RemoveTicket(&vagas[i]);
+        }
+    }
+}
+
+void onViaStatus(uint8_t via_id, const char* placa) {
+    uint16_t current_time = RTC_GetSecondsSinceMidnight();
+    ParkingTicket* ticket = System_FindTicket(placa);
+
+    if (ticket == NULL) {   // O carro estacionou (Criado via PC)
+        ParkingTicket newTicket = {0};
+        newTicket.start_time = current_time;
+        strcpy(newTicket.plate, placa);
+        newTicket.via = via_id;
+        
+        // 5 minutos (300 seg) de tolerância inicial baseada no RTC
+        newTicket.expiration_time = current_time + 300; 
+        newTicket.pendente_pagamento = 1;
+        newTicket.modalidade = 0; 
+        newTicket.is_pcd_idoso = is_pcd_idoso(placa);
+        
+        newTicket.presente_na_varredura = 1; // Salva da deleção
+        System_AddTicket(newTicket);
+    } else {    
+        // O carro já estava estacionado e continua lá. Salva da deleção!
+        ticket->presente_na_varredura = 1;
+    }
 }
 
 void onSimpleAck(char status) {
@@ -156,30 +178,42 @@ void onCardInserted(const char* cartao) {
 }
 
 
-uint32_t getModalityTime(uint8_t modality) {
-    // Matemática para atualizar o tempo de expiração com base na nova modalidade
-    uint32_t duration_ms = 0;
+// uint32_t getModalityTime(uint8_t modality) {
+//     // Matemática para atualizar o tempo de expiração com base na nova modalidade
+//     uint32_t duration_ms = 0;
 
-    // Define o tempo total em milissegundos baseado na modalidade do protocolo[cite: 38]
+//     // Define o tempo total em milissegundos baseado na modalidade do protocolo[cite: 38]
+//     switch (modality) {
+//         case 0: // 30 min (Comum ou Isenção PCD)
+//             duration_ms = 30UL * 60UL * 1000UL; 
+//             break;
+//         case 1: // 1 hora
+//             duration_ms = 60UL * 60UL * 1000UL; 
+//             break;
+//         case 2: // 1h30 (Normal)
+//             duration_ms = 90UL * 60UL * 1000UL; 
+//             break;
+//         case 3: // 2 horas (Limite máximo normal)
+//             duration_ms = 120UL * 60UL * 1000UL; 
+//             break;
+//         case 4: // Ilimitado (Exclusivo PCD/Idoso)
+//             duration_ms = 0xFFFFFFFF; // Valor máximo possível em 32 bits
+//             break;
+//     }
+
+//     return duration_ms;
+// }
+
+// Retorna os segundos diretos (não precisa mais multiplicar por 1000)
+uint16_t getModalitySeconds(uint8_t modality) {
     switch (modality) {
-        case 0: // 30 min (Comum ou Isenção PCD)
-            duration_ms = 30UL * 60UL * 1000UL; 
-            break;
-        case 1: // 1 hora
-            duration_ms = 60UL * 60UL * 1000UL; 
-            break;
-        case 2: // 1h30 (Normal)
-            duration_ms = 90UL * 60UL * 1000UL; 
-            break;
-        case 3: // 2 horas (Limite máximo normal)
-            duration_ms = 120UL * 60UL * 1000UL; 
-            break;
-        case 4: // Ilimitado (Exclusivo PCD/Idoso)
-            duration_ms = 0xFFFFFFFF; // Valor máximo possível em 32 bits
-            break;
+        case 0: return 30U * 60U;
+        case 1: return 60U * 60U;
+        case 2: return 90U * 60U;
+        case 3: return 120U * 60U;
+        case 4: return 0xFFFF; // Usa 0xFFFF para o infinito do PCD (maior que 18:00)
     }
-
-    return duration_ms;
+    return 0;
 }
 
 // ----------------------------------------------------------
@@ -269,7 +303,9 @@ void System_VerifyIrregularities() {
         return;
     }
 
-    uint16_t current_time = get_seconds();
+    // uint16_t current_time = get_seconds();
+    // Substitua a chamada do get_seconds() por:
+    uint16_t current_time = RTC_GetSecondsSinceMidnight();
     bool any_irregular = 0;
 
     for (uint8_t i = 0; i < MAX_TICKETS; i++) {
@@ -291,20 +327,33 @@ void System_VerifyIrregularities() {
     }
 }
 
+// void System_UpgradeTicket(ParkingTicket* ticket, uint8_t new_modality) {
+//     ticket->modalidade = new_modality; // Atualiza a modalidade
+
+//     // Matemática para atualizar o tempo de expiração com base na nova modalidade
+//     uint32_t duration_ms = getModalityTime(new_modality);
+
+//     // Aplica a matemática do recálculo
+//     if (duration_ms == 0xFFFFFFFF) {
+//         ticket->expiration_time = (uint16_t)(0xFFFF); // Nunca expira
+//     } else {
+//         // O novo limite é o momento em que estacionou + o novo tempo total comprado
+//         ticket->expiration_time = ticket->start_time + duration_ms/1000;
+//     }
+//     return; // Ticket atualizado com sucesso
+// }
+
 void System_UpgradeTicket(ParkingTicket* ticket, uint8_t new_modality) {
-    ticket->modalidade = new_modality; // Atualiza a modalidade
+    ticket->modalidade = new_modality; 
+    ticket->pendente_pagamento = 0; // Limpa a flag provisória
 
-    // Matemática para atualizar o tempo de expiração com base na nova modalidade
-    uint32_t duration_ms = getModalityTime(new_modality);
+    uint16_t duration_sec = getModalitySeconds(new_modality);
 
-    // Aplica a matemática do recálculo
-    if (duration_ms == 0xFFFFFFFF) {
-        ticket->expiration_time = (uint16_t)(0xFFFF); // Nunca expira
+    if (duration_sec == 0xFFFF) {
+        ticket->expiration_time = 0xFFFF; // PCD ilimitado
     } else {
-        // O novo limite é o momento em que estacionou + o novo tempo total comprado
-        ticket->expiration_time = ticket->start_time + duration_ms/1000;
+        ticket->expiration_time = ticket->start_time + duration_sec;
     }
-    return; // Ticket atualizado com sucesso
 }
 
 void System_DrawScreen(uint32_t current_time) {

@@ -152,6 +152,31 @@ void Comms_ReadReceivedChar(char received) {
                     status.read_buffer_idx++;
                     status.bytes_left--;
                     
+                    // if (status.read_buffer_idx == 7) {
+                    //     status.read_buffer[7] = '\0'; // Finaliza a string com segurança
+
+                    //     if (status.via == 0) {
+                    //         // Era o nome da rua (os primeiros 7 bytes)
+                    //         if (status.read_buffer[0] == 'O') status.via = 1;
+                    //         else if (status.read_buffer[0] == 'S') status.via = 2;
+                    //         else if (status.read_buffer[0] == 'J') status.via = 3;
+                    //     } else {
+                    //         // Era uma placa.
+                    //         if (cb_via != NULL) {
+                    //             cb_via(status.via, status.read_buffer);
+                    //         }
+                    //     }
+
+                    //     // Zera o índice para começar a montar o próximo bloco de 7 bytes
+                    //     status.read_buffer_idx = 0;
+                    // }
+
+                    // if (status.bytes_left == 0) {
+                    //     // Terminou de receber todas as placas.
+                    //     Comms_SendSimpleAck('V');
+                    //     clear_status();
+                    // }
+
                     if (status.read_buffer_idx == 7) {
                         status.read_buffer[7] = '\0'; // Finaliza a string com segurança
 
@@ -160,19 +185,27 @@ void Comms_ReadReceivedChar(char received) {
                             if (status.read_buffer[0] == 'O') status.via = 1;
                             else if (status.read_buffer[0] == 'S') status.via = 2;
                             else if (status.read_buffer[0] == 'J') status.via = 3;
+                            
+                            // --- ADICIONADO: Avisa o sistema para preparar a rua
+                            extern void System_PrepareViaSync(uint8_t via_id);
+                            System_PrepareViaSync(status.via);
                         } else {
-                            // Era uma placa.
+                            // Era uma placa. Avisa o sistema que ela continua estacionada
                             if (cb_via != NULL) {
                                 cb_via(status.via, status.read_buffer);
                             }
                         }
-
-                        // Zera o índice para começar a montar o próximo bloco de 7 bytes
                         status.read_buffer_idx = 0;
                     }
 
                     if (status.bytes_left == 0) {
-                        // Terminou de receber todas as placas.
+                        // Terminou de receber todas as placas desta rua.
+                        // --- ADICIONADO: Avisa o sistema para excluir quem não foi lido
+                        extern void System_FinishViaSync(uint8_t via_id);
+                        if (status.via != 0) {
+                            System_FinishViaSync(status.via);
+                        }
+                        
                         Comms_SendSimpleAck('V');
                         clear_status();
                     }

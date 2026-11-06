@@ -354,3 +354,21 @@ uint8_t Date_GetDayOfWeek(uint8_t dia, uint8_t mes, uint16_t ano) {
 
     return (dias_totais + 6) % 7;   // domingo = 0, segunda = 1. ...
 }
+
+
+uint16_t RTC_GetSecondsSinceMidnight() {
+    uint16_t total = 0;
+    
+    // Pausa as interrupções para não ler uma hora quebrada caso o Timer vire no meio da leitura
+    cli(); 
+    uint8_t h = rtc_horas;
+    uint8_t m = rtc_minutos;
+    uint8_t s = rtc_segundos;
+    sei();
+    
+    total += (uint16_t)h * 3600;
+    total += (uint16_t)m * 60;
+    total += (uint16_t)s;
+    
+    return total;
+}

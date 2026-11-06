@@ -24,3 +24,5 @@ bool Date_IsBloqueado(uint8_t dia, uint8_t mes);
 // Retornam: 1 = Adicionado, 2 = Removido (se já existia), 0 = Memória cheia
 uint8_t Date_ToggleFeriado(uint8_t dia, uint8_t mes);
 uint8_t Date_ToggleBloqueio(uint8_t dia, uint8_t mes);
+
+uint16_t RTC_GetSecondsSinceMidnight();
