@@ -20,7 +20,7 @@ void DrawScreen_Relogio(SystemState* state) {
         if ((get_millis() / 2000) % 2 == 0) {
             clear_display();
             display_set_cursor_position(1, 0);
-            display_send_text_P(PSTR("FORA DE OPERACAO"));
+            DrawMessage(PSTR("FORA DE OPERACAO"), 2000, state);
             state->first_screen_draw = 1; // Força o relógio a se redesenhar no próximo ciclo
         } else {
             RTC_DrawDate(state);

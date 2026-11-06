@@ -179,12 +179,12 @@ void ProcessKey_EscolherModalidade(unsigned int tecla, SystemState* state) {
         System_SetScreen(SCREEN_DIGITAR_PLACA); return; 
     }
 
-    if (state->dia_semana == 0 || Date_IsFeriado(rtc_dia, rtc_mes)) {
-        strcpy((char*)state->valor_pagar, "0");
-        state->modalidade_atual = 4;
-        onCoinInserted(0);
-        return;
-    }
+    // if (state->dia_semana == 0 || Date_IsFeriado(rtc_dia, rtc_mes)) {
+    //     strcpy((char*)state->valor_pagar, "0");
+    //     state->modalidade_atual = 4;
+    //     onCoinInserted(0);
+    //     return;
+    // }
 
     uint8_t nova_mod = 0xFF;
 
