@@ -118,25 +118,25 @@ void DrawScreen_AdminHora(SystemState* state) {
     DrawGenericInput(PSTR("DDMMAAHHMM"), (char*)state->text_buffer, false);
 }
 
-void DrawScreen_AdminMultas(SystemState* state) {
-    clear_display();
-    display_set_cursor_position(1, 0);
-    display_send_text_P(PSTR("CARROS VENCIDOS:"));
-    display_set_cursor_position(2, 0);
+// void DrawScreen_AdminMultas(SystemState* state) {
+//     clear_display();
+//     display_set_cursor_position(1, 0);
+//     display_send_text_P(PSTR("CARROS VENCIDOS:"));
+//     display_set_cursor_position(2, 0);
 
-    uint8_t encontrado = 0;
-    for (uint8_t i = 0; i < 50; i++) {
-        if (vagas[i].plate[0] != '\0' && vagas[i].irregular == 1) {
-            display_send_text(vagas[i].plate);
-            encontrado = 1;
-            break;      // a lógica aqui é de mostrar apenas o primeiro encontrado
-        }
-    }
+//     uint8_t encontrado = 0;
+//     for (uint8_t i = 0; i < 50; i++) {
+//         if (vagas[i].plate[0] != '\0' && vagas[i].irregular == 1) {
+//             display_send_text(vagas[i].plate);
+//             encontrado = 1;
+//             break;      // a lógica aqui é de mostrar apenas o primeiro encontrado
+//         }
+//     }
 
-    if (!encontrado) {
-        display_send_text_P(PSTR("NENHUM CARRO"));
-    }
-}
+//     if (!encontrado) {
+//         display_send_text_P(PSTR("NENHUM CARRO"));
+//     }
+// }
 
 void DrawScreen_AdminFeriado(SystemState* state) {
     DrawGenericInput(PSTR("FERIADO (DDMM)"), (char*)state->text_buffer, false);
@@ -148,4 +148,45 @@ void DrawScreen_DesejaComprovante(SystemState* state) {
     display_send_text_P(PSTR("IMPRIMIR RECIBO?"));
     display_set_cursor_position(2, 0);
     display_send_text_P(PSTR("1) SIM    2) NAO"));
+}
+
+void DrawScreen_AdminMultas(SystemState* state) {
+    clear_display();
+    
+    // Se o índice for inválido ou o carro atual não estiver irregular,
+    // procura automaticamente o primeiro carro irregular da lista.
+    if (state->multas_idx >= 50 || vagas[state->multas_idx].irregular == 0 || vagas[state->multas_idx].plate[0] == '\0') {
+        uint8_t achou = 0;
+        for (uint8_t i = 0; i < 50; i++) {
+            if (vagas[i].plate[0] != '\0' && vagas[i].irregular == 1) {
+                state->multas_idx = i;
+                achou = 1;
+                break;
+            }
+        }
+        
+        if (!achou) {
+            display_set_cursor_position(1, 0);
+            display_send_text_P(PSTR("NENHUM CARRO"));
+            display_set_cursor_position(2, 0);
+            display_send_text_P(PSTR("IRREGULAR"));
+            return;
+        }
+    }
+
+    // Pega o ticket irregular atual
+    ParkingTicket* t = &vagas[state->multas_idx];
+
+    // Linha 1: Mostra a tecla C e a Via (Ex: "C^ RUA:OSVALDO")
+    display_set_cursor_position(1, 0);
+    display_send_text_P(PSTR("C^ RUA:"));
+    if (t->via == 1) display_send_text_P(PSTR("OSVALDO"));
+    else if (t->via == 2) display_send_text_P(PSTR("SARMENT"));
+    else if (t->via == 3) display_send_text_P(PSTR("JPESSOA"));
+    else display_send_text_P(PSTR("DESCONH"));
+
+    // Linha 2: Mostra a tecla D e a Placa (Ex: "Dv PLA:ABC1234")
+    display_set_cursor_position(2, 0);
+    display_send_text_P(PSTR("Dv PLA:"));
+    display_send_text(t->plate);
 }

@@ -307,6 +307,7 @@ void ProcessKey_AdminMenu(unsigned int tecla, SystemState* state) {
         System_SetScreen(SCREEN_ADMIN_HORA);
     }
     else if (IS_KEY_SET(tecla, MK_K2)) {
+        state->multas_idx = 50;
         System_SetScreen(SCREEN_ADMIN_MULTAS);
     }
     else if (IS_KEY_SET(tecla, MK_K3)) {
@@ -349,9 +350,43 @@ void ProcessKey_AdminHora(unsigned int tecla, SystemState* state) {
     }
 }
 
+// void ProcessKey_AdminMultas(unsigned int tecla, SystemState* state) {
+//     if (IS_KEY_SET(tecla, MK_KB)){
+//         System_SetScreen(SCREEN_ADMIN_MENU);
+//     }
+// }
+
+extern ParkingTicket vagas[50];
+
 void ProcessKey_AdminMultas(unsigned int tecla, SystemState* state) {
     if (IS_KEY_SET(tecla, MK_KB)){
         System_SetScreen(SCREEN_ADMIN_MENU);
+    }
+    else if (IS_KEY_SET(tecla, MK_KD)) { // PRÓXIMO CARRO
+        uint8_t next_idx = state->multas_idx + 1;
+        
+        // Varre o array para frente buscando o próximo irregular
+        while (next_idx < 50) { 
+            if (vagas[next_idx].plate[0] != '\0' && vagas[next_idx].irregular == 1) {
+                state->multas_idx = next_idx;
+                state->update_display = 1;
+                break;
+            }
+            next_idx++;
+        }
+    }
+    else if (IS_KEY_SET(tecla, MK_KC)) { // CARRO ANTERIOR
+        int8_t prev_idx = state->multas_idx - 1; // int8_t para permitir ficar negativo
+        
+        // Varre o array para trás buscando o irregular anterior
+        while (prev_idx >= 0) {
+            if (vagas[prev_idx].plate[0] != '\0' && vagas[prev_idx].irregular == 1) {
+                state->multas_idx = prev_idx;
+                state->update_display = 1;
+                break;
+            }
+            prev_idx--;
+        }
     }
 }
 
