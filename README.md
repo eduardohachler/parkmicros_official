@@ -75,7 +75,7 @@ The firmware is cleanly split into **Bare-Metal Drivers** (hardware abstraction)
 </p>
 
 <p align="center">
-  <img src="assets/Matrix_4x4.jpg" alt="ParkMicros Keyboard" width="500"/>
+  <img src="assets/matrix_4x4.jpg" alt="ParkMicros Keyboard" width="500"/>
   <br>
   <em>Keyboard prototype running on an ATmega328P with a 4x4 matrix keypad.</em>
 </p>
