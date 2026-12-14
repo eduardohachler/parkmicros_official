@@ -81,4 +81,4 @@ The firmware is cleanly split into **Bare-Metal Drivers** (hardware abstraction)
 ## Authors & Context
 
 Developed as a university project for **Microprocessors I** at **UFRGS** (Federal University of Rio Grande do Sul).
-* **Authors:** Eduardo Lenhard Hachler & Luiz Gustavo Travessas de Bem *[(add GitHub profile links here)](https://github.com/alifepretend)*
+* **Authors:** Eduardo Lenhard Hachler & Luiz Gustavo Travessas de Bem *[(Luiz's Github)](https://github.com/alifepretend)*
