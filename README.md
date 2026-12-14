@@ -18,7 +18,7 @@
 
 The firmware is cleanly split into **Bare-Metal Drivers** (hardware abstraction) and **System Modules** (business logic and UI):
 
-### Bare-Metal Drivers
+### Bare-Metal Drivers 
 
 | Module | Implementation & Design Rationale |
 | :--- | :--- |
